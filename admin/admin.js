@@ -472,42 +472,57 @@ async function changeUserRole(userId, action, email) {
     if (!confirm(confirmMessage)) return;
 
     try {
-        if (action === 'promote') {
-            // Insere/atualiza na tabela com upsert
-            const { error } = await supabaseClient
-                .from('user_permissions')
-                .upsert({
-                    user_id: userId,
-                    role: 'admin',
-                    email: email
-                }, { onConflict: 'user_id' });
+        const targetRole = action === 'promote' ? 'admin' : 'player';
+        let success = false;
 
-            if (error) throw error;
-            showToast(`${email} agora é um Administrador.`, "success");
+        // 1. Tenta via Stored Procedure RPC no Supabase (segura e com bypass de RLS)
+        const { error: rpcError } = await supabaseClient.rpc('set_user_role', {
+            target_user_id: userId,
+            new_role: targetRole
+        });
+
+        if (!rpcError) {
+            success = true;
         } else {
-            // Remove da tabela tanto por user_id quanto por email
-            let { error } = await supabaseClient
-                .from('user_permissions')
-                .delete()
-                .eq('user_id', userId);
-
-            if (error && email) {
-                const fallback = await supabaseClient
+            console.warn("[Change Role RPC Falhou, tentando fallback direto]", rpcError);
+            
+            // 2. Fallback direto na tabela caso a RPC não tenha sido criada
+            if (action === 'promote') {
+                const { error: upsertError } = await supabaseClient
+                    .from('user_permissions')
+                    .upsert({
+                        user_id: userId,
+                        role: 'admin',
+                        email: email
+                    }, { onConflict: 'user_id' });
+                if (upsertError) throw upsertError;
+                success = true;
+            } else {
+                const { error: deleteError } = await supabaseClient
                     .from('user_permissions')
                     .delete()
-                    .eq('email', email);
-                if (!fallback.error) error = null;
-            }
+                    .eq('user_id', userId);
 
-            if (error) throw error;
-            showToast(`Cargo removido com sucesso de ${email}.`, "success");
+                if (deleteError) {
+                    const fallback = await supabaseClient
+                        .from('user_permissions')
+                        .delete()
+                        .eq('email', email);
+                    if (fallback.error) throw deleteError;
+                }
+                success = true;
+            }
+        }
+
+        if (success) {
+            showToast(action === 'promote' ? `${email} agora é um Administrador.` : `Cargo removido com sucesso de ${email}.`, "success");
         }
 
         await loadUsersList(); // Recarrega a lista
 
     } catch (err) {
         console.error("[Change Role] Erro:", err);
-        showToast("Erro ao alterar cargo: " + (err.message || err.details || "Verifique se sua conta é Super Admin no Supabase."), "error");
+        showToast("Erro ao alterar cargo: " + (err.message || err.details || "Execute o script fix_permissions_rls.sql no Supabase."), "error");
     }
 }
 
