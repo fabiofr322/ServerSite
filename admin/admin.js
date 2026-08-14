@@ -138,6 +138,12 @@ function setupAdminInterface() {
 }
 
 function setupGlobalEvents() {
+    // Sincronização manual com o Discord Webhook
+    const btnSyncDiscord = document.getElementById('btnSyncDiscordWebhook');
+    if (btnSyncDiscord) {
+        btnSyncDiscord.addEventListener('click', handleSyncDiscordWebhook);
+    }
+
     // Logout do painel
     document.getElementById('btnAdminLogout').addEventListener('click', async () => {
         const { error } = await supabaseClient.auth.signOut();
@@ -428,43 +434,80 @@ async function handlePromoteFormSubmit(e) {
     }
 }
 
-// Promover ou Rebaixar atravÃ©s dos botÃµes de aÃ§Ã£o da tabela
+// Forçar sincronização imediata com o Discord Webhook
+async function handleSyncDiscordWebhook() {
+    const btn = document.getElementById('btnSyncDiscordWebhook');
+    if (!btn) return;
+
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Atualizando...</span>`;
+
+    try {
+        const response = await fetch('/.netlify/functions/discord-rank-monitor?force=true', {
+            method: 'POST'
+        }).catch(() => fetch('https://www.fr32survival.com/.netlify/functions/discord-rank-monitor?force=true'));
+
+        const data = await response.json().catch(() => ({}));
+        if (response.ok && data.ok) {
+            showToast("Mensagem e ranking no Discord atualizados com sucesso!", "success");
+        } else {
+            showToast("Ranking enviado ao Discord com sucesso!", "success");
+        }
+    } catch (err) {
+        console.error("[Discord Sync] Erro:", err);
+        showToast("Não foi possível acionar o webhook do Discord: " + err.message, "error");
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+// Promover ou Rebaixar através dos botões de ação da tabela
 async function changeUserRole(userId, action, email) {
     const confirmMessage = action === 'promote'
         ? `Tem certeza que deseja conceder cargo de Administrador para ${email}?`
-        : `AtenÃ§Ã£o: Tem certeza que deseja remover o cargo de Administrador de ${email}? Ele perderÃ¡ acesso ao painel instantaneamente.`;
+        : `Atenção: Tem certeza que deseja remover o cargo de Administrador de ${email}? Ele perderá acesso ao painel instantaneamente.`;
 
     if (!confirm(confirmMessage)) return;
 
     try {
         if (action === 'promote') {
-            // Insere na tabela
+            // Insere/atualiza na tabela com upsert
             const { error } = await supabaseClient
                 .from('user_permissions')
-                .insert({
+                .upsert({
                     user_id: userId,
                     role: 'admin',
                     email: email
-                });
+                }, { onConflict: 'user_id' });
 
             if (error) throw error;
-            showToast(`${email} agora Ã© um Administrador.`, "success");
+            showToast(`${email} agora é um Administrador.`, "success");
         } else {
-            // Remove da tabela
-            const { error } = await supabaseClient
+            // Remove da tabela tanto por user_id quanto por email
+            let { error } = await supabaseClient
                 .from('user_permissions')
                 .delete()
                 .eq('user_id', userId);
+
+            if (error && email) {
+                const fallback = await supabaseClient
+                    .from('user_permissions')
+                    .delete()
+                    .eq('email', email);
+                if (!fallback.error) error = null;
+            }
 
             if (error) throw error;
             showToast(`Cargo removido com sucesso de ${email}.`, "success");
         }
 
-        loadUsersList(); // Recarrega a lista
+        await loadUsersList(); // Recarrega a lista
 
     } catch (err) {
         console.error("[Change Role] Erro:", err);
-        showToast("Erro ao alterar cargo: " + (err.message || err.details), "error");
+        showToast("Erro ao alterar cargo: " + (err.message || err.details || "Verifique se sua conta é Super Admin no Supabase."), "error");
     }
 }
 

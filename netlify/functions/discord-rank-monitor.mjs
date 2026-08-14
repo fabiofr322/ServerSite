@@ -15,13 +15,21 @@ const CLAN_SCORE_WEIGHTS = {
     kdr: 25
 };
 
-export default async function handler() {
+export default async function handler(req) {
     if (!SUPABASE_SERVICE_ROLE_KEY) {
         return jsonResponse(500, { error: 'SUPABASE_SERVICE_ROLE_KEY is not configured.' });
     }
 
     if (!DISCORD_RANK_WEBHOOK_URL) {
         return jsonResponse(500, { error: 'DISCORD_RANK_WEBHOOK_URL is not configured.' });
+    }
+
+    let force = false;
+    if (req) {
+        try {
+            const url = new URL(req.url || '', SITE_URL);
+            force = url.searchParams.get('force') === 'true' || url.searchParams.get('refresh') === 'true';
+        } catch {}
     }
 
     try {
@@ -39,7 +47,7 @@ export default async function handler() {
         const changed = previous?.signature && previous.signature !== signature;
         let discordMessageId = previousMessageId;
 
-        if (!previousMessageId || changed) {
+        if (!previousMessageId || changed || force) {
             discordMessageId = await upsertDiscordEmbed(snapshot, previousSnapshot, previousMessageId);
         }
 
@@ -47,8 +55,9 @@ export default async function handler() {
 
         return jsonResponse(200, {
             ok: true,
+            forced: Boolean(force),
             changed: Boolean(changed),
-            updated_discord_message: Boolean(!previousMessageId || changed),
+            updated_discord_message: Boolean(!previousMessageId || changed || force),
             discord_message_id: discordMessageId || null,
             players: snapshot.players.length,
             clans: snapshot.clans.length

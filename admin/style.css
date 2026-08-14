@@ -186,6 +186,28 @@ body {
     color: #fff;
 }
 
+.btn-header-discord {
+    background: rgba(88, 101, 242, 0.15);
+    border-color: rgba(88, 101, 242, 0.4);
+    cursor: pointer;
+}
+
+.btn-header-discord i {
+    color: #5865F2;
+}
+
+.btn-header-discord:hover {
+    background: #5865F2;
+    border-color: transparent;
+    box-shadow: 0 0 16px rgba(88, 101, 242, 0.4);
+}
+
+.btn-header-discord:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .btn-logout {
     background: rgba(255, 56, 56, 0.15);
     border: 1px solid rgba(255, 56, 56, 0.3);
