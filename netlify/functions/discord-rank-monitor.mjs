@@ -25,10 +25,8 @@ export default async function handler() {
     }
 
     try {
-        const [players, clans] = await Promise.all([
-            loadTopPlayers(),
-            loadTopClans()
-        ]);
+        const clans = await loadTopClans().catch(() => []);
+        const players = await loadTopPlayers(clans);
 
         const snapshot = {
             players: players.slice(0, 5),
@@ -64,16 +62,16 @@ export const config = {
     schedule: '*/10 * * * *'
 };
 
-async function loadTopPlayers() {
+async function loadTopPlayers(clans = []) {
     const rows = await fetchRows('player_stats', {
-        select: 'player_id,playtime_hours,kills,homes,player_profiles(id,minecraft_username,is_verified)',
+        select: 'player_id,playtime_hours,kills,deaths,blocks_broken,blocks_placed,distance_walked,mobs_killed,homes,clan,player_profiles(id,minecraft_username,is_verified)',
         limit: '1000'
     });
 
     return rows
         .filter(item => item.player_id && item.player_profiles?.minecraft_username)
         .map(item => {
-            const score = calculatePlayerScore(item);
+            const score = calculatePlayerScore(item, clans);
             const profile = item.player_profiles || {};
             return {
                 id: item.player_id,
@@ -81,7 +79,13 @@ async function loadTopPlayers() {
                 verified: Boolean(profile.is_verified),
                 playtime_hours: safeNumber(item.playtime_hours),
                 kills: safeInteger(item.kills),
+                deaths: safeInteger(item.deaths),
+                mobs_killed: safeInteger(item.mobs_killed),
+                blocks_broken: safeInteger(item.blocks_broken),
+                blocks_placed: safeInteger(item.blocks_placed),
+                distance_walked: safeNumber(item.distance_walked),
                 homes: safeInteger(item.homes),
+                clan: item.clan || null,
                 score
             };
         })
@@ -206,11 +210,44 @@ function getClanScore(clan) {
     );
 }
 
-function calculatePlayerScore(stats = {}) {
+function getClanBonus(clanNameOrTag, clans = []) {
+    if (!clanNameOrTag) return 0;
+    const cleanKey = String(clanNameOrTag).trim().toLowerCase();
+    const clanIndex = (clans || []).findIndex(c => {
+        const tag = String(c.tag || '').trim().toLowerCase();
+        const name = String(c.name || '').trim().toLowerCase();
+        return tag === cleanKey || name === cleanKey;
+    });
+
+    if (clanIndex === 0) return 500; // Top 1
+    if (clanIndex === 1) return 350; // Top 2
+    if (clanIndex === 2) return 250; // Top 3
+    if (clanIndex === 3) return 150; // Top 4
+    if (clanIndex === 4) return 100; // Top 5
+    if (clanIndex >= 0) return 75;   // Top 6-10
+    return 50; // Outro clã ativo
+}
+
+function calculatePlayerScore(stats = {}, clans = []) {
     const playtime = safeNumber(stats.playtime_hours);
     const kills = safeInteger(stats.kills);
+    const mobs = safeInteger(stats.mobs_killed);
+    const broken = safeInteger(stats.blocks_broken);
+    const placed = safeInteger(stats.blocks_placed);
+    const distance = safeNumber(stats.distance_walked);
     const homes = safeInteger(stats.homes);
-    return Math.round((playtime * 10) + (kills * 25) + (homes * 15));
+    const clanBonus = stats.clan ? getClanBonus(stats.clan, clans) : 0;
+
+    return Math.round(
+        (playtime * 10) +
+        (kills * 20) +
+        (mobs * 1) +
+        (broken * 0.05) +
+        (placed * 0.05) +
+        (distance * 2) +
+        (homes * 10) +
+        clanBonus
+    );
 }
 
 function buildRankingSignature(snapshot) {
@@ -328,10 +365,18 @@ function formatPlayerField(players, previousPlayers) {
     const previousById = new Map((previousPlayers || []).map(player => [player.id, player.position]));
     return (players || []).slice(0, 5).map(player => {
         const movement = formatMovement(previousById.get(player.id), player.position);
+        const details = [
+            `**${formatNumber(player.score)} pts**`,
+            `⏱️ ${formatNumber(player.playtime_hours)}h`,
+            `⚔️ ${formatNumber(player.kills)} PvP`,
+            `🏹 ${formatNumber(player.mobs_killed)} Mobs`,
+            `⛏️ ${formatNumber(player.blocks_broken)} Mineração`
+        ].join(' • ');
+
         return [
             `**${getPositionMedal(player.position)} #${player.position} — [${escapeDiscordMarkdown(player.nick)}](${getPlayerProfileUrl(player.nick)})**`,
             movement,
-            `**${formatNumber(player.score)} pontos** • **${formatNumber(player.kills)} abates**`
+            details
         ].filter(Boolean).join('\n');
     }).join('\n\n') || 'Sem jogadores sincronizados.';
 }

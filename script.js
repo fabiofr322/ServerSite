@@ -2605,11 +2605,44 @@ function setupPlayerHub() {
         return String(raw);
     }
 
-    function calculatePlayerScore(stats = {}) {
+    function getPlayerClanBonus(clanNameOrTag, clans = []) {
+        if (!clanNameOrTag) return 0;
+        const cleanKey = String(clanNameOrTag).trim().toLowerCase();
+        const clanIndex = (clans || []).findIndex(c => {
+            const tag = String(c.tag || '').trim().toLowerCase();
+            const name = String(c.name || '').trim().toLowerCase();
+            return tag === cleanKey || name === cleanKey;
+        });
+
+        if (clanIndex === 0) return 500;
+        if (clanIndex === 1) return 350;
+        if (clanIndex === 2) return 250;
+        if (clanIndex === 3) return 150;
+        if (clanIndex === 4) return 100;
+        if (clanIndex >= 0) return 75;
+        return 50;
+    }
+
+    function calculatePlayerScore(stats = {}, clans = []) {
         const playtime = Number(stats.playtime_hours || 0);
         const kills = Number(stats.kills || 0);
+        const mobs = Number(stats.mobs_killed || 0);
+        const broken = Number(stats.blocks_broken || 0);
+        const placed = Number(stats.blocks_placed || 0);
+        const distance = Number(stats.distance_walked || 0);
         const homes = Number(stats.homes || 0);
-        return (playtime * 10) + (kills * 25) + (homes * 15);
+        const clanBonus = stats.clan ? getPlayerClanBonus(stats.clan, clans) : 0;
+
+        return Math.round(
+            (playtime * 10) +
+            (kills * 20) +
+            (mobs * 1) +
+            (broken * 0.05) +
+            (placed * 0.05) +
+            (distance * 2) +
+            (homes * 10) +
+            clanBonus
+        );
     }
 
     async function getPlayerSiteRankViaSupabase(profile = {}) {
@@ -2618,7 +2651,7 @@ function setupPlayerHub() {
 
         const { data, error } = await supabaseClient
             .from('player_stats')
-            .select('player_id, playtime_hours, kills, homes, player_profiles(id, minecraft_username)')
+            .select('player_id, playtime_hours, kills, deaths, blocks_broken, blocks_placed, distance_walked, mobs_killed, homes, clan, player_profiles(id, minecraft_username)')
             .limit(1000);
 
         if (error) throw error;
@@ -3015,26 +3048,22 @@ function setupPlayerHub() {
             // Buscamos as estatísticas de todos os jogadores para calcular uma pontuação geral combinada
             const { data: statsData, error } = await supabaseClient
                 .from('player_stats')
-                .select('playtime_hours, kills, homes, player_profiles(minecraft_username, minecraft_uuid, is_verified)')
-                .limit(100);
+                .select('player_id, playtime_hours, kills, deaths, blocks_broken, blocks_placed, distance_walked, mobs_killed, homes, clan, player_profiles(minecraft_username, minecraft_uuid, is_verified)')
+                .limit(200);
 
             if (error) throw error;
 
             // Filtramos apenas jogadores válidos com nick
             const validPlayers = (statsData || []).filter(item => item.player_profiles && item.player_profiles.minecraft_username);
 
-            // Calculamos um Score Geral Combinado:
-            // Tempo de jogo (peso 10) + PvP Kills (peso 25) + Homes (peso 15)
+            // Calculamos o Score Geral Multi-Fator
             const scoredPlayers = validPlayers.map(item => {
-                const playtime = Number(item.playtime_hours || 0);
-                const kills = Number(item.kills || 0);
-                const homes = Number(item.homes || 0);
                 const score = calculatePlayerScore(item);
                 return { ...item, score };
             });
 
             // Ordenamos por pontuação decrescente
-            scoredPlayers.sort((a, b) => b.score - a.score);
+            scoredPlayers.sort((a, b) => b.score - a.score || (a.player_profiles?.minecraft_username || '').localeCompare(b.player_profiles?.minecraft_username || ''));
 
             // Pegamos o Top 5
             const top5 = scoredPlayers.slice(0, 5);
@@ -3045,7 +3074,9 @@ function setupPlayerHub() {
                 const safeNick = safeMinecraftUsername(nick);
                 const playtime = Number(item.playtime_hours || 0);
                 const kills = Number(item.kills || 0);
-                const homes = Number(item.homes || 0);
+                const mobs = Number(item.mobs_killed || 0);
+                const broken = Number(item.blocks_broken || 0);
+                const score = Number(item.score || 0);
 
                 const verifiedIcon = profile.is_verified 
                     ? `<span class="top5-verified" title="Jogador verificado"><i class="fa-solid fa-circle-check"></i></span>`
@@ -3058,10 +3089,12 @@ function setupPlayerHub() {
                         <img class="top5-avatar" src="https://mc-heads.net/avatar/${encodeURIComponent(safeNick)}/32" alt="Avatar ${escapeHTML(nick)}" loading="lazy">
                         <div class="top5-info">
                             <span class="top5-name">${escapeHTML(nick)} ${verifiedIcon}</span>
+                            <div class="top5-score-badge"><i class="fa-solid fa-trophy"></i> ${numberFmt.format(score)} pts</div>
                             <div class="top5-stats-row">
                                 <span title="Tempo de jogo"><i class="fa-solid fa-clock"></i> ${numberFmt.format(playtime)}h</span>
                                 <span title="Abates PvP"><i class="fa-solid fa-sword"></i> ${numberFmt.format(kills)}</span>
-                                <span title="Casas"><i class="fa-solid fa-house"></i> ${numberFmt.format(homes)}</span>
+                                <span title="Mobs eliminados"><i class="fa-solid fa-skull"></i> ${numberFmt.format(mobs)}</span>
+                                <span title="Blocos minerados"><i class="fa-solid fa-pickaxe"></i> ${numberFmt.format(broken)}</span>
                             </div>
                         </div>
                     </div>

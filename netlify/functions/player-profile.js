@@ -46,7 +46,7 @@ exports.handler = async function handler(event) {
 
 async function getPlayerSiteRank(playerId) {
     const rows = await fetchRows('player_stats', {
-        select: 'player_id,playtime_hours,kills,homes,player_profiles(id,minecraft_username)',
+        select: 'player_id,playtime_hours,kills,deaths,blocks_broken,blocks_placed,distance_walked,mobs_killed,homes,clan,player_profiles(id,minecraft_username)',
         limit: '1000'
     });
 
@@ -65,8 +65,23 @@ async function getPlayerSiteRank(playerId) {
 function calculatePlayerScore(stats = {}) {
     const playtime = Number(stats.playtime_hours || 0);
     const kills = Number(stats.kills || 0);
+    const mobs = Number(stats.mobs_killed || 0);
+    const broken = Number(stats.blocks_broken || 0);
+    const placed = Number(stats.blocks_placed || 0);
+    const distance = Number(stats.distance_walked || 0);
     const homes = Number(stats.homes || 0);
-    return (playtime * 10) + (kills * 25) + (homes * 15);
+    const clanBonus = stats.clan ? 50 : 0;
+
+    return Math.round(
+        (playtime * 10) +
+        (kills * 20) +
+        (mobs * 1) +
+        (broken * 0.05) +
+        (placed * 0.05) +
+        (distance * 2) +
+        (homes * 10) +
+        clanBonus
+    );
 }
 
 async function fetchSingle(table, params) {

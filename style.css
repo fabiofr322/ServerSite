@@ -8130,6 +8130,20 @@ footer a:hover {
     font-size: 0.7rem;
 }
 
+.top5-score-badge {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #ff80c0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.top5-score-badge i {
+    font-size: 0.6rem;
+    color: #ffd700;
+}
+
 .top5-stats-row {
     display: flex;
     align-items: center;
