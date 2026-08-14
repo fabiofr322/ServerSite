@@ -354,7 +354,7 @@ function buildDiscordPayload(snapshot, previousSnapshot) {
                 ].join('\n'),
                 color: 16716947,
                 thumbnail: topPlayer ? { url: getPlayerHeadUrl(topPlayer.nick, 128) } : undefined,
-                footer: { text: 'Clique no titulo para abrir o site' },
+                footer: { text: 'Legenda: t: tempo (horas) • k: kills • d: mortes • h: homes • m: mobs • b: blocos' },
                 timestamp: new Date().toISOString()
             }
         ]
@@ -365,18 +365,20 @@ function formatPlayerField(players, previousPlayers) {
     const previousById = new Map((previousPlayers || []).map(player => [player.id, player.position]));
     return (players || []).slice(0, 5).map(player => {
         const movement = formatMovement(previousById.get(player.id), player.position);
-        const details = [
+        const statsRow = [
             `**${formatNumber(player.score)} pts**`,
-            `⏱️ ${formatNumber(player.playtime_hours)}h`,
-            `⚔️ ${formatNumber(player.kills)} PvP`,
-            `🏹 ${formatNumber(player.mobs_killed)} Mobs`,
-            `⛏️ ${formatNumber(player.blocks_broken)} Mineração`
+            `⏱️ **t.${formatNumber(player.playtime_hours)}h**`,
+            `⚔️ **k.${formatNumber(player.kills)}**`,
+            `💀 **d.${formatNumber(player.deaths)}**`,
+            `🏠 **h.${formatNumber(player.homes)}**`,
+            `🏹 **m.${formatNumber(player.mobs_killed)}**`,
+            `⛏️ **b.${formatNumber(player.blocks_broken)}**`
         ].join(' • ');
 
         return [
             `**${getPositionMedal(player.position)} #${player.position} — [${escapeDiscordMarkdown(player.nick)}](${getPlayerProfileUrl(player.nick)})**`,
             movement,
-            details
+            statsRow
         ].filter(Boolean).join('\n');
     }).join('\n\n') || 'Sem jogadores sincronizados.';
 }
