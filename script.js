@@ -1227,8 +1227,19 @@ function setupParticles() {
    LÓGICA: GALERIA E MODAL SLIDESHOW
    ========================================== */
 function setupGallery() {
+    // Build the final modal before binding; local albums must work while data loads.
+    injectHtmlElements();
+    bindGalleryInteractions();
     setupDynamicGallery();
     loadDynamicVeteranos();
+}
+
+async function waitForGalleryDataClient() {
+    for (let attempt = 0; attempt < 50; attempt++) {
+        if (supabaseClient) return true;
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return Boolean(supabaseClient);
 }
 
 async function loadDynamicVeteranos() {
@@ -1236,10 +1247,7 @@ async function loadDynamicVeteranos() {
     if (!grid) return;
 
     try {
-        if (!supabaseClient) {
-            setTimeout(loadDynamicVeteranos, 100);
-            return;
-        }
+        if (!await waitForGalleryDataClient()) return;
 
         const { data: veterans, error } = await supabaseClient
             .from('veterans')
@@ -1271,6 +1279,7 @@ async function loadDynamicVeteranos() {
 }
 
 let cachedAlbums = {};
+let galleryInteractionCleanup = null;
 
 // Carregar estatísticas de curtidas e comentários para cada card da galeria
 async function loadGalleryCardsStats(albums) {
@@ -1331,10 +1340,7 @@ async function setupDynamicGallery() {
     if (!galleryGrid) return;
 
     try {
-        if (!supabaseClient) {
-            setTimeout(setupDynamicGallery, 100);
-            return;
-        }
+        if (!await waitForGalleryDataClient()) return;
 
         // Buscar todas as temporadas e suas fotos em paralelo
         const [seasonsRes, photosRes] = await Promise.all([
@@ -1348,10 +1354,7 @@ async function setupDynamicGallery() {
         const seasons = seasonsRes.data || [];
         const photos = photosRes.data || [];
 
-        if (seasons.length === 0) {
-            bindGalleryInteractions();
-            return;
-        }
+        if (seasons.length === 0) return;
 
         // Renderizar abas de temporada dinamicamente
         if (tabsContainer) {
@@ -1432,13 +1435,25 @@ async function setupDynamicGallery() {
 
     } catch (err) {
         console.warn("[Galeria] Falha ao carregar galeria dinâmica, mantendo estática:", err);
-        bindGalleryInteractions();
     }
 }
 
 function bindGalleryInteractions() {
     const modal = document.getElementById('albumModal');
     if (!modal) return;
+
+    // A live refresh replaces the cards. Release the previous listeners and timers.
+    const previousViewer = galleryInteractionCleanup ? galleryInteractionCleanup() : null;
+    const controller = new AbortController();
+    const coverTimers = [];
+    const listen = (target, type, handler, options = {}) => {
+        if (target) target.addEventListener(type, handler, { ...options, signal: controller.signal });
+    };
+    galleryInteractionCleanup = () => {
+        controller.abort();
+        coverTimers.forEach(timer => clearInterval(timer));
+        return { images: currentAlbumImages, index: currentImageIndex };
+    };
 
     const modalImg = document.getElementById('modalImage');
     const closeModalBtn = modal.querySelector('.close-modal');
@@ -1452,11 +1467,17 @@ function bindGalleryInteractions() {
     const emptyStateTitle = document.getElementById('emptyStateTitle');
     const galleryGrid = document.getElementById('galleryGrid');
 
-    let currentAlbumImages = [];
-    let currentImageIndex = 0;
+    let currentAlbumImages = previousViewer?.images || [];
+    let currentImageIndex = previousViewer?.index || 0;
 
     function enhanceAlbumCard(card) {
         const season = card.getAttribute('data-season') || '?';
+        const albumTitle = card.querySelector('.album-title')?.textContent.trim() || 'álbum';
+        const albumLabel = `Abrir ${albumTitle} — Temporada ${season}`;
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
+        if (!card.hasAttribute('aria-label')) card.setAttribute('aria-label', albumLabel);
+        if (!card.hasAttribute('title')) card.setAttribute('title', albumLabel);
         const imagesAttr = card.getAttribute('data-images') || '';
         const images = imagesAttr
             ? imagesAttr.split(',').map(img => img.trim()).filter(Boolean)
@@ -1515,7 +1536,9 @@ function bindGalleryInteractions() {
             }
 
             const intervalId = setInterval(() => {
-                if (card.classList.contains('hidden')) return;
+                if (document.hidden || card.classList.contains('hidden') || !card.getClientRects().length
+                    || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                    || document.body.classList.contains('effects-reduced')) return;
                 coverIndex = (coverIndex + 1) % images.length;
                 if (coverImgElement) {
                     coverImgElement.style.opacity = '0.3';
@@ -1527,6 +1550,7 @@ function bindGalleryInteractions() {
             }, 5000);
 
             card.dataset.intervalId = intervalId;
+            coverTimers.push(intervalId);
         }
     });
 
@@ -1560,7 +1584,7 @@ function bindGalleryInteractions() {
 
     // Eventos de clique nas Abas
     seasonTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
+        listen(tab, 'click', () => {
             seasonTabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
 
@@ -1640,18 +1664,18 @@ function bindGalleryInteractions() {
     }
 
     albumCards.forEach(card => {
-        card.addEventListener('click', () => openModal(card));
+        listen(card, 'click', () => openModal(card));
+        listen(card, 'keydown', event => {
+            if (event.target !== card || !['Enter', ' '].includes(event.key)) return;
+            event.preventDefault();
+            card.click();
+        });
     });
 
-    if (closeModalBtn) {
-        const freshClose = closeModalBtn.cloneNode(true);
-        closeModalBtn.parentNode.replaceChild(freshClose, closeModalBtn);
-        freshClose.addEventListener('click', closeModal);
-    }
+    listen(closeModalBtn, 'click', closeModal);
 
-    if (modalImg && modalImg.dataset.galleryZoomBound !== 'true') {
-        modalImg.dataset.galleryZoomBound = 'true';
-        modalImg.addEventListener('click', (e) => {
+    if (modalImg) {
+        listen(modalImg, 'click', (e) => {
             e.stopPropagation();
             const wrapper = modal.querySelector('.modal-wrapper');
             if (wrapper) {
@@ -1660,16 +1684,14 @@ function bindGalleryInteractions() {
         });
     }
 
-    modal.addEventListener('click', (e) => {
+    listen(modal, 'click', (e) => {
         if (e.target === modal) {
             closeModal();
         }
     });
 
     if (nextBtn) {
-        const freshNext = nextBtn.cloneNode(true);
-        nextBtn.parentNode.replaceChild(freshNext, nextBtn);
-        freshNext.addEventListener('click', (e) => {
+        listen(nextBtn, 'click', (e) => {
             e.stopPropagation();
             if (currentAlbumImages.length === 0) return;
             currentImageIndex = (currentImageIndex + 1) % currentAlbumImages.length;
@@ -1678,9 +1700,7 @@ function bindGalleryInteractions() {
     }
 
     if (prevBtn) {
-        const freshPrev = prevBtn.cloneNode(true);
-        prevBtn.parentNode.replaceChild(freshPrev, prevBtn);
-        freshPrev.addEventListener('click', (e) => {
+        listen(prevBtn, 'click', (e) => {
             e.stopPropagation();
             if (currentAlbumImages.length === 0) return;
             currentImageIndex = (currentImageIndex - 1 + currentAlbumImages.length) % currentAlbumImages.length;
@@ -1688,7 +1708,7 @@ function bindGalleryInteractions() {
         });
     }
 
-    document.onkeydown = (e) => {
+    listen(document, 'keydown', (e) => {
         if (e.key === 'Escape' && document.getElementById('vipPackageModal')?.classList.contains('show')) {
             closeVipPackage();
             return;
@@ -1703,13 +1723,13 @@ function bindGalleryInteractions() {
         } else if (e.key === 'Escape') {
             closeModal();
         }
-    };
+    });
 
     // Suporte a scroll do mouse/trackpad para navegar entre álbuns diretamente com animações
     let lastWheelTime = 0;
     const wheelCooldown = 600; // Cooldown ligeiramente maior para acomodar a animação de transição
 
-    modal.addEventListener('wheel', (e) => {
+    listen(modal, 'wheel', (e) => {
         if (!modal.classList.contains('show')) return;
         
         // Se estiver rolando dentro da seção de comentários, não faz nada (deixa o usuário ler os comentários)
@@ -4256,6 +4276,11 @@ function setupSupabaseAuthAndInteractions() {
 
     // Registrar controles de curtidas e comentarios
     setupPhotoInteractionControls();
+    const openAlbumModal = document.getElementById('albumModal');
+    const openAlbumImage = document.getElementById('modalImage');
+    if (openAlbumModal?.classList.contains('show') && openAlbumImage?.getAttribute('src')) {
+        window.loadPhotoInteractions(openAlbumImage.src);
+    }
 
 // Configurar observador para atualizações na troca de imagens (MutationObserver)
     const modalImg = document.getElementById('modalImage');
@@ -5439,8 +5464,8 @@ window.loadPhotoInteractions = async function (photoPath) {
     if (commentsList) commentsList.innerHTML = '<div class="comment-empty-message">Carregando comentarios...</div>';
 
     if (!supabaseClient) {
-        if (likesCountEl) likesCountEl.textContent = '0 curtidas';
-        if (commentsList) commentsList.innerHTML = '<div class="comment-empty-message">Conectando ao Supabase...</div>';
+        if (likesCountEl) likesCountEl.textContent = 'Curtidas indisponíveis';
+        if (commentsList) commentsList.innerHTML = '<div class="comment-empty-message">Comentários indisponíveis no momento. Você pode continuar explorando as fotos.</div>';
         return;
     }
 

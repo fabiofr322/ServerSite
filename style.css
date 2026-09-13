@@ -1,3 +1,4 @@
+@layer legacy {
 /* ==========================================
    FR32SURVIVAL - MODERN DESIGN SYSTEM (CSS)
    ========================================== */
@@ -9660,4 +9661,6 @@ footer::after {
         letter-spacing: 2px;
         font-size: 0.52rem;
     }
+}
+
 }

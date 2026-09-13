@@ -1,0 +1,5 @@
+node_modules/
+test-results/
+tests/*-results.json
+.qa-*.png
+.preview.*.log

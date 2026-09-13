@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
@@ -34,7 +34,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Estilos Externos -->
-    <link rel="stylesheet" href="style.css?v=redesign-completo-20260713b">
+    <link rel="stylesheet" href="style.css?v=20260913">
+    <link rel="stylesheet" href="experience.css?v=20260913">
+    <link rel="stylesheet" href="player-experience.css?v=20260913">
 
     <!-- Supabase SDK (carregado antes do script.js para garantir disponibilidade) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
@@ -43,23 +45,19 @@
 </head>
 
 <body>
+    <a class="skip-link" href="#mainContent" target="_self">Pular para o conteúdo</a>
     <div class="bg-gradient"></div>
     <div class="grid-overlay"></div>
-    <canvas id="particles"></canvas>
+    <canvas id="particles" aria-hidden="true"></canvas>
 
     <!-- Cabeçalho / Menu Flutuante -->
     <header class="navbar-container">
-        <nav class="navbar">
-            <div class="nav-logo"
-                onclick="window.showSiteTab ? window.showSiteTab('home') : window.scrollTo({top: 0, behavior: 'smooth'})"
-                style="cursor: pointer;">
-                <img src="icon/Fr32_Icon.png" alt="FR32 Logo">
-                <span class="nav-logo-text">FR32SURVIVAL</span>
-            </div>
+        <nav class="navbar" aria-label="Navegação principal">
+            <a class="nav-logo" href="#home" target="_self" aria-label="FR32SURVIVAL — Início"><img src="icon/Fr32_Icon.png" alt="" width="44" height="44"><span class="nav-logo-text">FR32<span>SURVIVAL</span></span></a>
             <ul class="nav-menu">
                 <li><a href="#home" class="nav-link" target="_self">Início</a></li>
                 <li class="nav-dropdown">
-                    <button class="nav-link nav-dropdown-toggle" type="button">
+                    <button class="nav-link nav-dropdown-toggle" type="button" aria-expanded="false">
                         Rankings <i class="fa-solid fa-chevron-down"></i>
                     </button>
                     <div class="nav-dropdown-menu">
@@ -69,15 +67,15 @@
                 </li>
                 <li><a href="#perfil-jogador" class="nav-link" target="_self">Jogadores</a></li>
                 <li><a href="#galeria" class="nav-link" target="_self">Galeria</a></li>
-                <li><a href="#loja" class="nav-link" target="_self">Loja</a></li>
+                <li><a href="#loja" class="nav-link" target="_self">Loja <i class="fa-solid fa-gem nav-shop-gem"></i></a></li><li><button type="button" class="nav-link" data-open-explorer>Mais <i class="fa-solid fa-plus"></i></button></li>
             </ul>
             <div class="nav-actions">
                 <button class="btn-nav-ip" onclick="copyIP()">
-                    <span class="offline-dot"></span>
+                    <i class="fa-solid fa-server"></i>
                     <span class="nav-ip-text">IP: jogar.fr32survival.com</span>
                     <i class="fa-regular fa-copy"></i>
                 </button>
-                <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileDropdown">
                     <i class="fa-solid fa-bars"></i>
                 </button>
             </div>
@@ -94,23 +92,62 @@
         <li><a href="#loja" class="nav-link" target="_self">Loja</a></li>
     </ul>
 
-    <div class="container">
-        <!-- Seção Inicial / Hero -->
-        <section id="home">
-            <div class="hero-kicker">Survival Java 1.21.1+</div>
-            <div class="hero-logo-container">
-                <img src="icon/Fr32_Icon.png" alt="Logo FR32" class="hero-icon">
-            </div>
-            <h1 class="logo">FR32SURVIVAL</h1>
-            <p class="subtitle">Survival 1.21+ com temporadas, rankings e comunidade ativa.</p>
 
-            <div class="hero-trust-row">
+    <aside class="world-rail" aria-label="Atalhos do universo">
+        <button type="button" class="rail-compass" data-open-explorer aria-label="Explorar todos os destinos" data-tooltip="Explorar"><i class="fa-regular fa-compass"></i></button>
+        <div class="rail-divider"></div>
+        <a href="#home" target="_self" data-route="home" data-tooltip="Início" aria-label="Início"><i class="fa-solid fa-house"></i></a>
+        <a href="#rankings-jogadores" target="_self" data-route="rankings-jogadores" data-tooltip="Rankings" aria-label="Rankings"><i class="fa-solid fa-trophy"></i></a>
+        <a href="#perfil-jogador" target="_self" data-route="perfil-jogador" data-tooltip="Jogadores" aria-label="Jogadores"><i class="fa-solid fa-user"></i></a>
+        <a href="#galeria" target="_self" data-route="galeria" data-tooltip="Galeria" aria-label="Galeria"><i class="fa-regular fa-images"></i></a>
+        <a href="#loja" target="_self" data-route="loja" data-tooltip="Loja VIP" aria-label="Loja VIP"><i class="fa-regular fa-gem"></i></a>
+        <div class="rail-bottom"><a href="https://discord.gg/MNWtkEzM3B" target="_blank" data-tooltip="Discord" aria-label="Discord oficial"><i class="fa-brands fa-discord"></i></a><a href="#regras" target="_self" data-route="regras" data-tooltip="Regras" aria-label="Regras"><i class="fa-solid fa-shield-halved"></i></a><span class="rail-edition">FR / 32</span></div>
+    </aside>
+    <div class="destination-bar" id="destinationBar"><a href="#home" target="_self"><i class="fa-solid fa-arrow-left"></i> Início</a><span class="destination-divider">/</span><span id="destinationName">Universo FR32</span><button type="button" data-open-explorer>Trocar destino <i class="fa-solid fa-compass"></i></button></div>
+
+    <main class="container" id="mainContent" tabindex="-1">
+        <!-- Seção Inicial / Hero -->
+        <section id="home" aria-label="Início">
+            <div class="world-hero" id="worldHero">
+                <div class="hero-landscape" aria-hidden="true"><img src="Images/7_Temporada/iamgem_fundo.png" alt="" fetchpriority="high" width="1920" height="1017"></div>
+                <div class="hero-stars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="hero-copy">
+                    <div class="hero-overline"><span class="pixel-spark" aria-hidden="true">✦</span> UM MUNDO. INFINITAS HISTÓRIAS.</div>
+                    <h1 class="hero-brand">FR32SURVIVAL</h1>
+                    <h2 class="world-title">Seu próximo<br>bloco de <em>história.</em></h2>
+                    <p class="subtitle">Survival 1.21+ com temporadas, rankings e comunidade ativa.</p>
+                    <div class="hero-main-actions"><button class="btn btn-primary journey-btn" type="button" data-open-join><i class="fa-solid fa-play"></i> Começar minha jornada <span aria-hidden="true">↗</span></button><a href="#galeria" target="_self" class="hero-explore-link">Explorar o universo <i class="fa-solid fa-arrow-right"></i></a></div>
+                    <div class="hero-trust-row">
                 <span><i class="fa-solid fa-bolt"></i> Temporadas</span>
                 <span><i class="fa-solid fa-ranking-star"></i> Rankings</span>
                 <span><i class="fa-brands fa-discord"></i> Discord</span>
             </div>
-
-            <div class="countdown-container">
+                </div>
+                <div class="hero-art">
+                    <div class="amethyst-orbit" aria-hidden="true"></div>
+                    <button type="button" class="mascot-trigger" id="mascotTrigger" aria-label="Conheça o axolote FR32" title="Um pequeno guardião. Uma grande aventura."><img src="icon/Fr32_Icon.png" alt="Axolote rosa com um cristal de ametista, mascote do FR32SURVIVAL" class="hero-mascot" fetchpriority="high" width="500" height="500"></button>
+                    <span class="floating-crystal crystal-one" aria-hidden="true"></span><span class="floating-crystal crystal-two" aria-hidden="true"></span>
+                    <div class="world-coordinate"><span class="coordinate-cross" aria-hidden="true">⌖</span> O SEU LUGAR NO SURVIVAL <span>JAVA + BEDROCK</span></div>
+                </div>
+                <div class="hero-bottom-bar"><div><div class="hero-kicker">Survival Java 1.21.1+</div></div><div class="hero-bottom-meta"><span class="tiny-square" aria-hidden="true"></span> Construa. Explore. Faça parte.</div><button type="button" class="ambient-toggle" id="ambientToggle" aria-pressed="false" title="Reduzir efeitos de movimento"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Efeitos ativados</span></button></div>
+            </div>
+            <div class="home-connection-row">
+                <div class="server-status-card hidden" id="serverStatusCard">
+                <div class="server-status-header">
+                    <span class="server-status-dot checking" id="serverStatusDot"></span>
+                    <span class="server-status-text" id="serverStatusText">Verificando servidor...</span>
+                </div>
+                <div class="server-status-details">
+                    <span id="serverPlayers">--/-- jogadores</span>
+                    <span id="serverVersion">Versão 1.21.1+</span>
+                </div>
+                <button class="server-ip-copy" type="button" onclick="copyIP()">
+                    <span class="widget-ip" id="ipText">jogar.fr32survival.com</span>
+                    <i class="fa-regular fa-copy widget-icon"></i>
+                </button>
+                <div class="widget-hint">Clique para copiar o IP do servidor</div>
+            </div>
+                <div class="countdown-container">
                 <!-- Dias -->
                 <div class="countdown-item" id="card-0">
                     <span class="countdown-number" id="days">00</span>
@@ -132,15 +169,98 @@
                     <span class="countdown-label">Segundos</span>
                 </div>
             </div>
-
-            <div class="buttons">
+                <div class="quick-connect-actions"><div class="buttons">
                 <button type="button" class="btn btn-secondary hero-copy-btn" onclick="copyIP()">
                     <i class="fa-regular fa-copy"></i> Copiar IP
                 </button>
                 <a href="#loja" target="_self" class="btn btn-primary">
                     <i class="fa-solid fa-bag-shopping"></i> Ver produtos
                 </a>
+            </div></div>
             </div>
+            <div class="explore-heading"><div><span class="section-kicker">ESCOLHA SEU CAMINHO</span><h2>O universo é seu para explorar.</h2></div><button type="button" class="text-action" data-open-explorer>Todos os destinos <span aria-hidden="true">↗</span></button></div>
+            <div class="home-hub-grid">
+                <a href="#loja" class="home-hub-card nav-card-link" target="_self"><div class="explore-card-art"><img decoding="async" src="Images/7_Temporada/templo_lxzin.png" alt="" loading="lazy"><span class="explore-card-index">01</span><span class="explore-card-arrow" aria-hidden="true">↗</span></div>
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <h3>Ver produtos</h3>
+                    <p>Conheça a área de compras e formas oficiais de apoiar o servidor.</p>
+                </a>
+                <a href="#como-entrar" class="home-hub-card nav-card-link" target="_self"><div class="explore-card-art"><img decoding="async" src="Images/7_Temporada/junin_House.png" alt="" loading="lazy"><span class="explore-card-index">02</span><span class="explore-card-arrow" aria-hidden="true">↗</span></div>
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <h3>Como entrar</h3>
+                    <p>IP, versão e primeiros passos para começar.</p>
+                </a>
+                <a href="#estatisticas" class="home-hub-card nav-card-link" target="_self"><div class="explore-card-art"><img decoding="async" src="Images/7_Temporada/junin_dragon.png" alt="" loading="lazy"><span class="explore-card-index">03</span><span class="explore-card-arrow" aria-hidden="true">↗</span></div>
+                    <i class="fa-solid fa-ranking-star"></i>
+                    <h3>Rankings</h3>
+                    <p>Acompanhe os destaques da comunidade.</p>
+                </a>
+                <a href="#eventos" class="home-hub-card nav-card-link" target="_self"><div class="explore-card-art"><img decoding="async" src="Images/9_Temporada/Junin_Boss1.png" alt="" loading="lazy"><span class="explore-card-index">04</span><span class="explore-card-arrow" aria-hidden="true">↗</span></div>
+                    <i class="fa-regular fa-calendar-days"></i>
+                    <h3>Eventos</h3>
+                    <p>Notícias, agenda e avisos importantes.</p>
+                </a>
+            </div>
+            <div class="home-community-invite"><span class="community-symbol"><i class="fa-brands fa-discord"></i></span><div><strong>Os melhores blocos são os que colocamos juntos.</strong><p>Conheça quem faz parte da nossa história.</p></div><a href="#comunidade" target="_self">Nossa comunidade <i class="fa-solid fa-arrow-right"></i></a></div>
+        </section>
+        <section id="comunidade" class="community-section">
+            <span class="section-kicker">QUEM CONSTRÓI ESSE MUNDO</span><h2 class="section-title">Nossa comunidade</h2>
+            <div class="discord-widget-info" id="discordStats">
+                <div class="discord-widget-main">
+                    <span class="discord-icon-wrap"><i class="fa-brands fa-discord"></i></span>
+                    <div>
+                        <strong>Comunidade no Discord</strong>
+                        <span id="discordStatsText">Carregando membros...</span>
+                    </div>
+                </div>
+                <div class="discord-widget-counts">
+                    <span><i class="fa-solid fa-users"></i> <strong id="discordMembersCount">--</strong> membros</span>
+                    <span><span class="discord-online-dot"></span> <strong id="discordOnlineCount">--</strong>
+                        online</span>
+                </div>
+            </div>
+            <div class="support-ticket-action">
+                <a href="https://discord.gg/MNWtkEzM3B" target="_blank" class="btn btn-support-ticket">
+                    <i class="fa-solid fa-ticket"></i> Abrir ticket no Discord
+                </a>
+            </div>
+            <div id="staff" class="staff-section home-staff-block">
+                <h2 class="section-title">Equipe Administrativa</h2>
+                <p class="section-subtitle">Os administradores e fundadores dedicados ao desenvolvimento da comunidade.
+                </p>
+
+                <div class="staff-grid">
+                    <!-- Dono 1 -->
+                    <div class="staff-member">
+                        <img decoding="async" loading="lazy" src="https://mc-heads.net/avatar/fabiofr32/100" alt="Dono fabiofr32" class="staff-avatar">
+                        <div class="staff-info">
+                            <span class="staff-role role-owner">Dono</span>
+                            <span class="staff-name">fabiofr32</span>
+                        </div>
+                    </div>
+
+                    <!-- Dono 2 -->
+                    <div class="staff-member">
+                        <img decoding="async" loading="lazy" src="https://mc-heads.net/avatar/KellCerejinha/100" alt="Dono KellCerejinha"
+                            class="staff-avatar">
+                        <div class="staff-info">
+                            <span class="staff-role role-owner">Dona</span>
+                            <span class="staff-name">KellCerejinha</span>
+                        </div>
+                    </div>
+
+                    <!-- Admin 1 -->
+                    <div class="staff-member">
+                        <img decoding="async" loading="lazy" src="https://mc-heads.net/avatar/masterdobudhaa/100" alt="Admin masterdobudhaa"
+                            class="staff-avatar">
+                        <div class="staff-info">
+                            <span class="staff-role role-admin">Admin</span>
+                            <span class="staff-name">masterdoFr32</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
 
             <div class="home-feature-strip">
                 <a href="#como-entrar" class="home-feature-pill" target="_self">
@@ -160,106 +280,7 @@
                     <span>Galeria</span>
                 </a>
             </div>
-
-            <!-- Indicador do Discord -->
-            <div class="discord-widget-info" id="discordStats">
-                <div class="discord-widget-main">
-                    <span class="discord-icon-wrap"><i class="fa-brands fa-discord"></i></span>
-                    <div>
-                        <strong>Comunidade no Discord</strong>
-                        <span id="discordStatsText">Carregando membros...</span>
-                    </div>
-                </div>
-                <div class="discord-widget-counts">
-                    <span><i class="fa-solid fa-users"></i> <strong id="discordMembersCount">--</strong> membros</span>
-                    <span><span class="discord-online-dot"></span> <strong id="discordOnlineCount">--</strong>
-                        online</span>
-                </div>
-            </div>
-
-            <div class="support-ticket-action">
-                <a href="https://discord.gg/MNWtkEzM3B" target="_blank" class="btn btn-support-ticket">
-                    <i class="fa-solid fa-ticket"></i> Abrir ticket no Discord
-                </a>
-            </div>
-
-            <!-- Secao da Equipe -->
-            <div id="staff" class="staff-section home-staff-block">
-                <h2 class="section-title">Equipe Administrativa</h2>
-                <p class="section-subtitle">Os administradores e fundadores dedicados ao desenvolvimento da comunidade.
-                </p>
-
-                <div class="staff-grid">
-                    <!-- Dono 1 -->
-                    <div class="staff-member">
-                        <img src="https://mc-heads.net/avatar/fabiofr32/100" alt="Dono fabiofr32" class="staff-avatar">
-                        <div class="staff-info">
-                            <span class="staff-role role-owner">Dono</span>
-                            <span class="staff-name">fabiofr32</span>
-                        </div>
-                    </div>
-
-                    <!-- Dono 2 -->
-                    <div class="staff-member">
-                        <img src="https://mc-heads.net/avatar/KellCerejinha/100" alt="Dono KellCerejinha"
-                            class="staff-avatar">
-                        <div class="staff-info">
-                            <span class="staff-role role-owner">Dona</span>
-                            <span class="staff-name">KellCerejinha</span>
-                        </div>
-                    </div>
-
-                    <!-- Admin 1 -->
-                    <div class="staff-member">
-                        <img src="https://mc-heads.net/avatar/masterdobudhaa/100" alt="Admin masterdobudhaa"
-                            class="staff-avatar">
-                        <div class="staff-info">
-                            <span class="staff-role role-admin">Admin</span>
-                            <span class="staff-name">masterdoFr32</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Widget Prominente para Cópia de IP -->
-            <div class="server-status-card hidden" id="serverStatusCard">
-                <div class="server-status-header">
-                    <span class="server-status-dot checking" id="serverStatusDot"></span>
-                    <span class="server-status-text" id="serverStatusText">Verificando servidor...</span>
-                </div>
-                <div class="server-status-details">
-                    <span id="serverPlayers">--/-- jogadores</span>
-                    <span id="serverVersion">Versão 1.21.1+</span>
-                </div>
-                <button class="server-ip-copy" type="button" onclick="copyIP()">
-                    <span class="widget-ip" id="ipText">jogar.fr32survival.com</span>
-                    <i class="fa-regular fa-copy widget-icon"></i>
-                </button>
-                <div class="widget-hint">Clique para copiar o IP do servidor</div>
-            </div>
-
-            <div class="home-hub-grid">
-                <a href="#loja" class="home-hub-card nav-card-link" target="_self">
-                    <i class="fa-solid fa-bag-shopping"></i>
-                    <h3>Ver produtos</h3>
-                    <p>Conheça a área de compras e formas oficiais de apoiar o servidor.</p>
-                </a>
-                <a href="#como-entrar" class="home-hub-card nav-card-link" target="_self">
-                    <i class="fa-solid fa-right-to-bracket"></i>
-                    <h3>Como entrar</h3>
-                    <p>IP, versão e primeiros passos para começar.</p>
-                </a>
-                <a href="#estatisticas" class="home-hub-card nav-card-link" target="_self">
-                    <i class="fa-solid fa-ranking-star"></i>
-                    <h3>Rankings</h3>
-                    <p>Acompanhe os destaques da comunidade.</p>
-                </a>
-                <a href="#eventos" class="home-hub-card nav-card-link" target="_self">
-                    <i class="fa-regular fa-calendar-days"></i>
-                    <h3>Eventos</h3>
-                    <p>Notícias, agenda e avisos importantes.</p>
-                </a>
-            </div>
+            <a href="#mural" target="_self" class="btn btn-secondary">Conheça o Mural dos Veteranos <i class="fa-solid fa-arrow-right"></i></a>
         </section>
 
 
@@ -494,17 +515,17 @@
 
             <div class="home-gallery-grid">
                 <a href="#galeria" class="home-gallery-card" target="_self">
-                    <img src="Images/7_Temporada/junin_House.png" alt="Casa do jogador junin">
+                    <img decoding="async" loading="lazy" src="Images/7_Temporada/junin_House.png" alt="Casa do jogador junin">
                     <span>Construções</span>
                     <strong>Casas da temporada</strong>
                 </a>
                 <a href="#galeria" class="home-gallery-card is-featured" target="_self">
-                    <img src="Images/7_Temporada/templo_lxzin.png" alt="Templo da temporada">
+                    <img decoding="async" loading="lazy" src="Images/7_Temporada/templo_lxzin.png" alt="Templo da temporada">
                     <span>Destaque</span>
                     <strong>Projetos da comunidade</strong>
                 </a>
                 <a href="#galeria" class="home-gallery-card" target="_self">
-                    <img src="Images/7_Temporada/Master_house.png" alt="Casa do jogador masterdobudhaa">
+                    <img decoding="async" loading="lazy" src="Images/7_Temporada/Master_house.png" alt="Casa do jogador masterdobudhaa">
                     <span>Memórias</span>
                     <strong>Álbuns dos jogadores</strong>
                 </a>
@@ -618,7 +639,7 @@
             <p class="section-subtitle">Acompanhe as transmissões ao vivo da nossa comunidade.</p>
             <div class="streamers-grid">
                 <a href="https://twitch.tv/NOME_DO_CANAL" target="_blank" class="streamer-member">
-                    <img src="https://mc-heads.net/avatar/NICKNAME/100" alt="NICKNAME" class="streamer-avatar">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/avatar/NICKNAME/100" alt="NICKNAME" class="streamer-avatar">
                     <div class="streamer-info">
                         <span class="streamer-platform platform-twitch">Twitch</span>
                         <span class="streamer-name">NICKNAME</span>
@@ -637,7 +658,7 @@
                 <!-- Veterano 1 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/vNeoo/100" alt="vNeoo" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/vNeoo/100" alt="vNeoo" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">vNeoo</span>
                         <span class="veteran-badge">Pioneiro</span>
@@ -648,7 +669,7 @@
                 <!-- Veterano 2 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/AfterDarknz/100" alt="AfterDarknz" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/AfterDarknz/100" alt="AfterDarknz" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">AfterDarknz</span>
                         <span class="veteran-badge">Fundador</span>
@@ -659,7 +680,7 @@
                 <!-- Veterano 3 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/juninww7/100" alt="juninww7" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/juninww7/100" alt="juninww7" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">juninww7</span>
                         <span class="veteran-badge">Lenda</span>
@@ -670,7 +691,7 @@
                 <!-- Veterano 4 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/raquel5939/100" alt="raquel5939" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/raquel5939/100" alt="raquel5939" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">raquel5939</span>
                         <span class="veteran-badge">Veterana</span>
@@ -681,7 +702,7 @@
                 <!-- Veterano 5 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/queirozkkk/100" alt="queirozkkk" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/queirozkkk/100" alt="queirozkkk" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">queirozkkk</span>
                         <span class="veteran-badge">Elite</span>
@@ -692,7 +713,7 @@
                 <!-- Veterano 6 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/Mikey_G2J/100" alt="Mikey_G2J" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/Mikey_G2J/100" alt="Mikey_G2J" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">Mikey_G2J</span>
                         <span class="veteran-badge">Veterano</span>
@@ -703,7 +724,7 @@
                 <!-- Veterano 7 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/lx_fr32/100" alt="lx_fr32" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/lx_fr32/100" alt="lx_fr32" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">lx_fr32</span>
                         <span class="veteran-badge">Desbravador</span>
@@ -714,7 +735,7 @@
                 <!-- Veterano 8 -->
                 <div class="veteran-card">
                     <div class="veteran-glow"></div>
-                    <img src="https://mc-heads.net/body/masterdobudhaa/100" alt="masterdobudhaa" class="veteran-skin">
+                    <img decoding="async" loading="lazy" src="https://mc-heads.net/body/masterdobudhaa/100" alt="masterdobudhaa" class="veteran-skin">
                     <div class="veteran-info">
                         <span class="veteran-name">masterdobudhaa</span>
                         <span class="veteran-badge">Sábio</span>
@@ -762,14 +783,14 @@
                 <div class="album-card" data-season="9"
                     data-images="Images/9_Temporada/Junin_Boss1.png, Images/9_Temporada/junin_Boss2.png">
                     <div class="album-cover">
-                        <img src="Images/9_Temporada/Junin_Boss1.png" alt="Capa do álbum Junin Boss">
+                        <img decoding="async" loading="lazy" src="Images/9_Temporada/Junin_Boss1.png" alt="Capa do álbum Junin Boss">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Junin Boss</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/juninww7/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/juninww7/16"
                             alt="Avatar juninww7">
                         <span class="album-author-name">juninww7</span>
                     </div>
@@ -780,14 +801,14 @@
                 <div class="album-card" data-season="8"
                     data-images="Images/8_Temporada/Dominantbat8868.png, Images/8_Temporada/Dominantbat8868_LucasGG21_Kasumiplayer_Teddit3.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/Dominantbat8868.png" alt="Capa do álbum Dominantbat8868">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/Dominantbat8868.png" alt="Capa do álbum Dominantbat8868">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Álbum Dominantbat8868</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/Dominantbat8868/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/Dominantbat8868/16"
                             alt="Avatar Dominantbat8868">
                         <span class="album-author-name">Dominantbat8868</span>
                     </div>
@@ -796,11 +817,11 @@
                 <!-- Álbum 2: Donos (Temporada 8) -->
                 <div class="album-card" data-season="8" data-images="Images/8_Temporada/Fabiofr32_&_KellCerejinha.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/Fabiofr32_&_KellCerejinha.png" alt="Capa do álbum dos Donos">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/Fabiofr32_&_KellCerejinha.png" alt="Capa do álbum dos Donos">
                     </div>
                     <h3 class="album-title">Álbum dos Donos</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/fabiofr32/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/fabiofr32/16"
                             alt="Avatar fabiofr32">
                         <span class="album-author-name">fabiofr32 & Kell</span>
                     </div>
@@ -809,11 +830,11 @@
                 <!-- Álbum 3: Lizamior (Temporada 8) -->
                 <div class="album-card" data-season="8" data-images="Images/8_Temporada/Lizamior.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/Lizamior.png" alt="Capa do álbum Lizamior">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/Lizamior.png" alt="Capa do álbum Lizamior">
                     </div>
                     <h3 class="album-title">Álbum Lizamior</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/Lizamior/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/Lizamior/16"
                             alt="Avatar Lizamior">
                         <span class="album-author-name">Lizamior</span>
                     </div>
@@ -822,11 +843,11 @@
                 <!-- Álbum 4: MagoGG (Temporada 8) -->
                 <div class="album-card" data-season="8" data-images="Images/8_Temporada/MagoGG .png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/MagoGG .png" alt="Capa do álbum MagoGG">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/MagoGG .png" alt="Capa do álbum MagoGG">
                     </div>
                     <h3 class="album-title">Álbum MagoGG</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/MagoGG/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/MagoGG/16"
                             alt="Avatar MagoGG">
                         <span class="album-author-name">MagoGG</span>
                     </div>
@@ -835,11 +856,11 @@
                 <!-- Álbum 5: MenottinhoGG (Temporada 8) -->
                 <div class="album-card" data-season="8" data-images="Images/8_Temporada/MenottinhoGG.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/MenottinhoGG.png" alt="Capa do álbum MenottinhoGG">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/MenottinhoGG.png" alt="Capa do álbum MenottinhoGG">
                     </div>
                     <h3 class="album-title">Álbum MenottinhoGG</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/MenottinhoGG/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/MenottinhoGG/16"
                             alt="Avatar MenottinhoGG">
                         <span class="album-author-name">MenottinhoGG</span>
                     </div>
@@ -849,14 +870,14 @@
                 <div class="album-card" data-season="8"
                     data-images="Images/8_Temporada/Paulo_minoso128.png, Images/8_Temporada/Paulo_minoso128_1.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/Paulo_minoso128.png" alt="Capa do álbum Paulo_minoso128">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/Paulo_minoso128.png" alt="Capa do álbum Paulo_minoso128">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Álbum Paulo_minoso128</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/Paulo_minoso128/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/Paulo_minoso128/16"
                             alt="Avatar Paulo_minoso128">
                         <span class="album-author-name">Paulo_minoso128</span>
                     </div>
@@ -865,11 +886,11 @@
                 <!-- Álbum 7: Teddit3 (Temporada 8) -->
                 <div class="album-card" data-season="8" data-images="Images/8_Temporada/Teddit3.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/Teddit3.png" alt="Capa do álbum Teddit3">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/Teddit3.png" alt="Capa do álbum Teddit3">
                     </div>
                     <h3 class="album-title">Álbum Teddit3</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/Teddit3/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/Teddit3/16"
                             alt="Avatar Teddit3">
                         <span class="album-author-name">Teddit3</span>
                     </div>
@@ -878,11 +899,11 @@
                 <!-- Álbum 8: klausconzati (Temporada 8) -->
                 <div class="album-card" data-season="8" data-images="Images/8_Temporada/klausconzati.png">
                     <div class="album-cover">
-                        <img src="Images/8_Temporada/klausconzati.png" alt="Capa do álbum klausconzati">
+                        <img decoding="async" loading="lazy" src="Images/8_Temporada/klausconzati.png" alt="Capa do álbum klausconzati">
                     </div>
                     <h3 class="album-title">Álbum klausconzati</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/klausconzati/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/klausconzati/16"
                             alt="Avatar klausconzati">
                         <span class="album-author-name">klausconzati</span>
                     </div>
@@ -893,14 +914,14 @@
                 <div class="album-card" data-season="7"
                     data-images="Images/7_Temporada/lago_do_vale_yneeo.png, Images/7_Temporada/vale_yneoo_up.png, Images/7_Temporada/casa_hotbit_vale_yneoo.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/lago_do_vale_yneeo.png" alt="Capa do Vale do Yneeo">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/lago_do_vale_yneeo.png" alt="Capa do Vale do Yneeo">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Álbum yNeoo</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/yNeoo/16" alt="Avatar yNeoo">
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/yNeoo/16" alt="Avatar yNeoo">
                         <span class="album-author-name">yNeoo</span>
                     </div>
                 </div>
@@ -909,14 +930,14 @@
                 <div class="album-card" data-season="7"
                     data-images="Images/7_Temporada/dark_house_1.png, Images/7_Temporada/dark_house2.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/dark_house_1.png" alt="Capa da Casa de Xdarkzin">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/dark_house_1.png" alt="Capa da Casa de Xdarkzin">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Álbum Xdarkzin</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/XDarkzin1_1X/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/XDarkzin1_1X/16"
                             alt="Avatar XDarkzin1_1X">
                         <span class="album-author-name">XDarkzin1_1X</span>
                     </div>
@@ -926,14 +947,14 @@
                 <div class="album-card" data-season="7"
                     data-images="Images/7_Temporada/iamgem_fundo.png, Images/7_Temporada/junin_dragon.png, Images/7_Temporada/Kraken_kellcerejinha.png, Images/7_Temporada/Garota_anime_dark.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/iamgem_fundo.png" alt="Capa do Spawn">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/iamgem_fundo.png" alt="Capa do Spawn">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Spawn</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/fabiofr32/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/fabiofr32/16"
                             alt="Avatar Admin">
                         <span class="album-author-name">Admin</span>
                     </div>
@@ -943,14 +964,14 @@
                 <div class="album-card" data-season="7"
                     data-images="Images/7_Temporada/vila_grega_kell_fabio.png, Images/7_Temporada/vila_grega2_fabio_kell.png, Images/7_Temporada/vila_grega3_kell_fabio.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/vila_grega_kell_fabio.png" alt="Capa da Casa do Admin">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/vila_grega_kell_fabio.png" alt="Capa da Casa do Admin">
                         <div class="album-icon">
                             <i class="fa-regular fa-images"></i>
                         </div>
                     </div>
                     <h3 class="album-title">Álbum dos Admin</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/Kellcerejinha/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/Kellcerejinha/16"
                             alt="Avatar Kellcerejinha">
                         <span class="album-author-name">Kellcerejinha</span>
                     </div>
@@ -959,11 +980,11 @@
                 <!-- Álbum 6: Casa junin -->
                 <div class="album-card" data-season="7" data-images="Images/7_Temporada/junin_House.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/junin_House.png" alt="Capa da Casa junin">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/junin_House.png" alt="Capa da Casa junin">
                     </div>
                     <h3 class="album-title">Álbum junin</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/juniordagoiba/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/juniordagoiba/16"
                             alt="Avatar juniordagoiba">
                         <span class="album-author-name">juniordagoiba</span>
                     </div>
@@ -972,11 +993,11 @@
                 <!-- Álbum 7: Casa Master -->
                 <div class="album-card" data-season="7" data-images="Images/7_Temporada/Master_house.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/Master_house.png" alt="Capa da Casa Master">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/Master_house.png" alt="Capa da Casa Master">
                     </div>
                     <h3 class="album-title">Álbum masterdobudhaa</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/masterdobudhaa/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/masterdobudhaa/16"
                             alt="Avatar masterdobudhaa">
                         <span class="album-author-name">masterdobudhaa</span>
                     </div>
@@ -985,11 +1006,11 @@
                 <!-- Álbum 8: Casa Lxzin -->
                 <div class="album-card" data-season="7" data-images="Images/7_Temporada/templo_lxzin.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/templo_lxzin.png" alt="Capa da Casa Lxzin">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/templo_lxzin.png" alt="Capa da Casa Lxzin">
                     </div>
                     <h3 class="album-title">Álbum Lxzinho4261</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/Lxzinho4261/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/Lxzinho4261/16"
                             alt="Avatar Lxzinho4261">
                         <span class="album-author-name">Lxzinho4261</span>
                     </div>
@@ -998,11 +1019,11 @@
                 <!-- Álbum 9: Casa eriick_silvaxs -->
                 <div class="album-card" data-season="7" data-images="Images/7_Temporada/erick_silvas_House.png">
                     <div class="album-cover">
-                        <img src="Images/7_Temporada/erick_silvas_House.png" alt="Capa da Casa eriick_silvaxs">
+                        <img decoding="async" loading="lazy" src="Images/7_Temporada/erick_silvas_House.png" alt="Capa da Casa eriick_silvaxs">
                     </div>
                     <h3 class="album-title">Álbum eriick_silvaxs</h3>
                     <div class="album-author-info">
-                        <img class="album-author-avatar" src="https://mc-heads.net/avatar/eriick_silvaxs/16"
+                        <img decoding="async" loading="lazy" class="album-author-avatar" src="https://mc-heads.net/avatar/eriick_silvaxs/16"
                             alt="Avatar eriick_silvaxs">
                         <span class="album-author-name">eriick_silvaxs</span>
                     </div>
@@ -1046,10 +1067,10 @@
             <div class="player-profile-shell" id="playerProfileShell">
                 <aside class="player-profile-card">
                     <div class="player-banner" id="playerBanner"></div>
-                    <img class="player-body" id="playerBodyImage" src="https://mc-heads.net/body/fabiofr32/220"
+                    <img decoding="async" class="player-body" id="playerBodyImage" src="https://mc-heads.net/body/fabiofr32/220"
                         alt="Skin do jogador" loading="lazy">
                     <div class="player-avatar-wrap">
-                        <img class="player-avatar" id="playerAvatarImage" src="https://mc-heads.net/avatar/fabiofr32/96"
+                        <img decoding="async" class="player-avatar" id="playerAvatarImage" src="https://mc-heads.net/avatar/fabiofr32/96"
                             alt="Cabeca do jogador" loading="lazy">
                     </div>
                     <div class="player-main-info">
@@ -1195,7 +1216,7 @@
                             <div class="vip-visual">
                                 <span class="vip-tier-tag"
                                     style="color:#c97bff;text-shadow:0 0 16px rgba(181,95,255,0.32)">VIP</span>
-                                <img src="https://mc-heads.net/body/fabiofr32/180" alt="Visual VIP Ametista"
+                                <img decoding="async" src="https://mc-heads.net/body/fabiofr32/180" alt="Visual VIP Ametista"
                                     loading="lazy">
                             </div>
                             <div class="vip-product-body">
@@ -1248,7 +1269,7 @@
                             <div class="vip-visual">
                                 <span class="vip-tier-tag"
                                     style="color:#ff5cb5;text-shadow:0 0 16px rgba(255,92,181,0.32)">VIP+</span>
-                                <img src="https://mc-heads.net/body/KellCerejinha/180" alt="Visual VIP Cerejeira"
+                                <img decoding="async" src="https://mc-heads.net/body/KellCerejinha/180" alt="Visual VIP Cerejeira"
                                     loading="lazy">
                             </div>
                             <div class="vip-product-body">
@@ -1302,7 +1323,7 @@
                             <div class="vip-visual">
                                 <span class="vip-tier-tag"
                                     style="color:#ffd45e;text-shadow:0 0 16px rgba(255,212,94,0.32)">VIP MAX</span>
-                                <img src="https://mc-heads.net/body/vNeoo/180" alt="Visual VIP Lendario" loading="lazy">
+                                <img decoding="async" src="https://mc-heads.net/body/vNeoo/180" alt="Visual VIP Lendario" loading="lazy">
                             </div>
                             <div class="vip-product-body">
                                 <div class="vip-title-row">
@@ -1359,12 +1380,12 @@
                 </div>
             </div>
         </section>
-    </div>
+    </main>
 
     <!-- O Modal (Slideshow de Fotos) -->
     <div id="albumModal" class="modal">
         <span class="close-modal">&times;</span>
-        <img class="modal-content" id="modalImage" alt="Visualização ampliada">
+        <img decoding="async" loading="lazy" class="modal-content" id="modalImage" alt="Visualização ampliada">
         <a class="prev-slide">&#10094;</a>
         <a class="next-slide">&#10095;</a>
         <div class="slide-counter"></div>
@@ -1465,12 +1486,28 @@
             </div>
         </div>
     </div>
-    <footer>
+
+    <dialog class="world-dialog explorer-dialog" id="explorerDialog" aria-labelledby="explorerTitle">
+        <div class="dialog-topline"><span class="section-kicker">SEU MAPA DO UNIVERSO</span><button type="button" class="dialog-close" data-close-dialog aria-label="Fechar explorador"><i class="fa-solid fa-xmark"></i></button></div>
+        <h2 id="explorerTitle">Aonde vamos agora?</h2><p>Escolha um destino. Sua próxima história começa aqui.</p>
+        <label class="explorer-search"><i class="fa-solid fa-magnifying-glass"></i><input id="explorerSearch" type="search" placeholder="Buscar um destino..." aria-label="Buscar destino" autocomplete="off"><kbd>/</kbd></label>
+        <nav id="explorerDestinations" aria-label="Todos os destinos"></nav><p id="explorerEmpty" hidden>Nenhum destino encontrado. Tente galeria, jogadores ou comunidade.</p>
+        <div class="explorer-footer"><i class="fa-regular fa-keyboard"></i> Use Tab para explorar <span>ESC para voltar</span></div>
+    </dialog>
+    <dialog class="world-dialog join-dialog" id="joinDialog" aria-labelledby="joinTitle">
+        <div class="dialog-topline"><span class="section-kicker">SEU PRÓXIMO CAPÍTULO</span><button type="button" class="dialog-close" data-close-dialog aria-label="Fechar conexão"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="join-dialog-mark"><i class="fa-solid fa-cube"></i></div><h2 id="joinTitle">Nos vemos no survival.</h2><p>Escolha sua edição e copie os dados para adicionar o servidor ao Minecraft.</p>
+        <div class="edition-tabs" role="tablist" aria-label="Edição do Minecraft"><button type="button" id="editionJava" role="tab" aria-selected="true" aria-controls="editionPanel" data-edition="java">Java Edition</button><button type="button" id="editionBedrock" role="tab" aria-selected="false" tabindex="-1" aria-controls="editionPanel" data-edition="bedrock">Bedrock Edition</button></div>
+        <div id="editionPanel" role="tabpanel" aria-labelledby="editionJava"><span class="edition-note" id="editionNote">Minecraft Java · versão 1.21.1+</span><label class="connection-label">ENDEREÇO DO SERVIDOR</label><button type="button" class="dialog-copy-ip" onclick="copyIP()"><span>jogar.fr32survival.com</span><i class="fa-regular fa-copy"></i></button><div id="bedrockPort" hidden><label class="connection-label">PORTA</label><button type="button" class="dialog-copy-ip" onclick="copyPort('10062')"><span>10062</span><i class="fa-regular fa-copy"></i></button></div></div>
+        <div class="join-dialog-tip"><i class="fa-regular fa-lightbulb"></i><span id="editionInstruction">Abra Multiplayer → Adicionar Servidor e cole o endereço.</span></div><a href="#como-entrar" target="_self" class="text-action">Ver guia completo <i class="fa-solid fa-arrow-right"></i></a>
+    </dialog>
+
+    <footer class="site-footer"><div class="footer-brand"><img src="icon/Fr32_Icon.png" alt="" width="32" height="32"><strong>FR32SURVIVAL</strong><span>Feito de blocos. Movido por pessoas.</span></div><div class="footer-links"><a href="#regras" target="_self">Regras</a><a href="#comunidade" target="_self">Comunidade</a><a href="https://discord.gg/MNWtkEzM3B" target="_blank">Discord ↗</a></div><div class="footer-copyright">
         FR32SURVIVAL &copy; 2026. Todos os direitos reservados.
-    </footer>
+    </div></footer>
 
     <!-- Toast de IP Copiado -->
-    <div class="toast" id="toast">
+    <div class="toast" id="toast" role="status" aria-live="polite">
         <div class="toast-success-icon"><i class="fa-solid fa-check"></i></div>
         <span>IP copiado para a área de transferência!</span>
     </div>
@@ -1479,7 +1516,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
 
     <!-- Scripts Externos -->
-    <script src="script.js?v=active-clans-only-20260720"></script>
+    <script src="script.js?v=20260913"></script>
+    <script src="experience.js?v=20260913"></script>
+    <script src="player-experience.js?v=20260913"></script>
 </body>
 
 </html>
