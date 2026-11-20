@@ -12,6 +12,7 @@ const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4173';
         await page.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
         await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.testClipboard = text; } } }));
         await page.goto(base, { waitUntil: 'domcontentloaded' });
+        assert.equal(await page.locator('#vipCartFloatingBtn').isVisible(), false, 'An empty cart stays out of the home page');
         const joinTrigger = page.getByRole('button', { name: 'Começar minha jornada' });
         await joinTrigger.click();
         assert.ok(await page.locator('#joinDialog').evaluate(dialog => dialog.open));
@@ -55,6 +56,7 @@ const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4173';
         }
         await page.setViewportSize({ width: 390, height: 844 });
         await page.evaluate(() => window.showSiteTab('loja'));
+        assert.ok(await page.locator('#vipCartFloatingBtn').isVisible(), 'The cart remains available in the store');
         await page.waitForTimeout(100);
         assert.equal(await page.locator('#vipProductsGrid .vip-product-card').count(), 6);
         assert.ok(await page.locator('.vip-inventory-controls').isVisible());

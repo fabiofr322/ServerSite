@@ -116,6 +116,7 @@ function setupAdminInterface() {
         // Exibe o botÃ£o da aba de permissÃµes (exclusivo para Super Admin)
         const tabBtn = document.getElementById('tabBtnPermissions');
         tabBtn.style.display = 'flex';
+        document.getElementById('tabBtnAnalytics').style.display = 'flex';
         
         // Inicializa a listagem de usuÃ¡rios e as interaÃ§Ãµes de promoÃ§Ã£o
         loadUsersList();
@@ -231,6 +232,8 @@ function switchTab(tabId) {
             loadAnnouncementsList();
         } else if (tabId === 'products') {
             loadProductsList();
+        } else if (tabId === 'analytics') {
+            loadSiteAnalytics();
         } else if (tabId === 'forms') {
             loadStaffFormsList();
         }

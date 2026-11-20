@@ -258,7 +258,6 @@
             mascot.classList.remove('is-celebrating');
             requestAnimationFrame(() => mascot.classList.add('is-celebrating'));
             mascotTimer = setTimeout(() => mascot.classList.remove('is-celebrating'), 750);
-            window.showToast?.('Um axolote, uma ametista e um mundo de histórias. Bem-vindo ao FR32!');
         });
 
         // Progressive enhancement: content stays visible if observers are unavailable.

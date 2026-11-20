@@ -14,6 +14,7 @@ async function protect(page, offline) {
   page.on('pageerror', error => results.errors.push(error.message));
   await page.route('**/*', route => {
     const request = route.request();
+    if (request.url() === `${base}/api/analytics-events`) return route.fulfill({ status: 204 });
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) { results.blockedWrites.push(request.url()); return route.abort(); }
     if (offline && !request.url().startsWith(base)) return route.abort();
     return route.continue();

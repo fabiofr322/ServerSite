@@ -16,6 +16,7 @@
     <!-- Estilos Externos -->
     <link rel="stylesheet" href="style.css?v=forms-bulk-actions-20260712">
 
+    <link rel="stylesheet" href="analytics.css?v=20261004">
     <!-- Supabase SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
 </head>
@@ -101,6 +102,9 @@
                         <i class="fa-solid fa-clipboard-list"></i>
                         <span>Formulários</span>
                     </button>
+                    <button class="nav-tab-btn" data-tab="analytics" id="tabBtnAnalytics" style="display: none;">
+                        <i class="fa-solid fa-chart-line"></i><span>Atividade do site</span>
+                    </button>
                 </nav>
                 
                 <a href="../index.html" class="btn-back-site" target="_self">
@@ -110,6 +114,12 @@
 
             <!-- Área de Conteúdo das Abas -->
             <main class="admin-main">
+                <section class="tab-pane" id="tabAnalytics">
+                    <div class="pane-header"><h2>Atividade do site</h2><p>Veja as visitas, os cliques e as descobertas da comunidade.</p></div>
+                    <div class="analytics-controls"><label for="analyticsPeriod">Período</label><select id="analyticsPeriod"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option></select><button id="analyticsRefresh" type="button">Atualizar</button></div>
+                    <p id="analyticsStatus" role="status" aria-live="polite">Selecione esta aba para consultar os dados.</p>
+                    <div id="analyticsContent" hidden><div id="analyticsCards" class="analytics-cards"></div><h3>Visitas por dia</h3><div id="analyticsDaily" class="analytics-daily" role="group" aria-label="Visitas diárias"></div><h3>Seções mais exploradas</h3><ul id="analyticsPages"></ul></div>
+                </section>
                 
                 <!-- ABA 1: GERENCIAMENTO DE PERMISSÕES (Exclusivo Super Admin) -->
                 <section class="tab-pane active" id="tabPermissions">
@@ -984,7 +994,8 @@
     </div>
 
     <!-- JS de Administração -->
-    <script src="admin.js?v=forms-bulk-actions-20260712"></script>
+    <script src="admin.js?v=analytics-20261004"></script>
+    <script src="analytics.js?v=20261004"></script>
 </body>
 
 </html>

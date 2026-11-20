@@ -15,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setupDiscordStats();
     setupNewsEvents();
     setupStaffForms();
-    setupClicker();
     setupVipStore();
 });
 

@@ -44,7 +44,7 @@ button {
     cursor: pointer
 }
 
-button: focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible {
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible {
     outline: 2px solid #e7b2ff;
     outline-offset: 5px
 }
@@ -3469,7 +3469,7 @@ h1[tabindex="-1"]:focus-visible,h2[tabindex="-1"]:focus-visible {
     }
 }
 
-body: not([data-destination="loja"]):not(.has-vip-items) .vip-cart-floating-btn {
+body:not([data-destination="loja"]):not(.has-vip-items) .vip-cart-floating-btn {
     display: none
 }
 
