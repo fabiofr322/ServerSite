@@ -1,30 +1,78 @@
-# FR32SURVIVAL
+# FR32SURVIVAL — site oficial (V2)
 
-Site em HTML, CSS e JavaScript, com publicação no Netlify e os serviços existentes do Supabase.
+Site estatico em HTML, CSS e JavaScript (modulos ES, sem build), hospedado no Netlify, com banco e login no Supabase.
 
-## Prévia local
+## Estrutura
 
-Execute `node tools/preview.cjs` e abra `http://127.0.0.1:4173`.
+O Netlify publica **somente a pasta `public/`**. Tudo o que esta fora dela (codigo das funcoes, SQL, docs,
+testes, ferramentas e imagens originais) fica privado e nao e acessivel pela URL do site.
 
-A prévia serve o site sem etapa de compilação. As rotas `/api/*` retornam uma indisponibilidade explícita nesse ambiente: os rankings e outras funções do servidor precisam do Netlify e das variáveis já documentadas em `NETLIFY_GUIDE.md`, `SUPABASE_GUIDE.md` e `SECURITY_SETUP.md`. O conteúdo público do Supabase continua sendo consultado quando a rede está disponível. Nenhuma credencial nova é necessária para visualizar o layout.
+| Caminho | Publico? | Funcao |
+|---|---|---|
+| `public/index.html`, `public/css/`, `public/js/` | sim | Site (roteador por hash: `#/galeria`, `#/jogador/Nick`, `#/rankings`, `#/vip`, `#/conta`, `#/regras`, `#/equipe`, `#/votar`, `#/novidades`) |
+| `public/admin/` | sim (exige login de admin) | Painel: anuncios, temporadas, fotos com upload, veteranos, produtos, regras, FAQ, equipe, votacao, moderacao, auditoria |
+| `public/img/`, `public/icon/` | sim | Imagens otimizadas (WebP) e icone |
+| `public/_headers`, `public/_redirects` | config | Cabecalhos de seguranca (CSP) e rotas `/api/*` (o Netlify nao serve estes dois arquivos) |
+| `public/js/motion.js`, `mascot.js`, `icons.js` | sim | Animacoes, mascote (axolote) e icones |
+| `netlify/functions/`, `netlify/lib/` | nao | API: `player-sync`, `verification-start`, `verification-confirm` |
+| `supabase/migrations/` | nao | Schema do banco, numerado em ordem de execucao |
+| `docs/` | nao | `PLUGIN_API.md`: contrato da API para o plugin Minecraft |
+| `source-images/` | nao | Imagens originais (PNG, 94 MB); delas saem as copias de `public/img/` |
+| `tools/`, `tests/` | nao | Previa local, otimizador de imagens, testes |
 
-## Organização
+## Rodar localmente
 
-- `index.html`: conteúdo preservado, nova entrada, navegação e painéis de conexão/exploração.
-- `experience.css` e `experience.js`: apresentação, destinos independentes, modais, efeitos e inventário VIP no celular.
-- `player-experience.css` e `player-experience.js`: painel de personagem com abas e filtros das estatísticas existentes.
-- `script.js`: integrações, dados, autenticação, galerias e loja. A galeria local também funciona quando o Supabase está indisponível.
-- `style.css`: componentes existentes dentro da camada CSS `legacy`, para compatibilidade com formulários, administração da conta e conteúdo dinâmico.
-- `admin/` e `netlify/functions/`: painel e serviços existentes, preservados.
+```powershell
+node tools/preview.cjs            # http://127.0.0.1:4173 serve so public/ (as rotas /api retornam 503 aqui)
+npm test                          # testes das funcoes utilitarias
+python tools/optimize-images.py   # depois de adicionar imagens em source-images/Images ou source-images/eventos
+node tools/cdp-check.cjs          # teste de navegador real (Chrome): conteudo visivel, contadores, imagens, erros.
+                                  # opcoes: --short (tela baixa), --mobile, --no-lenis
+```
 
-Todos os destinos mantêm links com hash. Exemplos: `#galeria`, `#rankings-jogadores?period=monthly`, `#perfil-jogador?player=Nick` e `#formulario?slug=nome`. O explorador pode ser aberto pelo menu, pela bússola ou pela tecla `/`. Escape fecha os painéis. Os efeitos respeitam a preferência de movimento do sistema e o controle na tela inicial.
+O site usa as copias WebP de `public/img/` (94 MB de PNG viraram cerca de 5 MB). Ao adicionar uma imagem nova,
+coloque o original em `source-images/` e rode o otimizador. Todas as animacoes respeitam a preferencia
+"reduzir movimento" do sistema.
 
-## Verificações
+## Verificacao em duas etapas (2FA)
 
-Com Node.js instalado, execute `npm install` e `npx playwright install chromium`; depois, `npm test`.
+O 2FA (app autenticador, TOTP) e exigido **pelo banco**, nao so pela tela (`supabase/migrations/007_enforce_mfa.sql`):
 
-As verificações iniciam uma prévia temporária e cobrem navegação, histórico, galeria com e sem serviços externos, seis planos VIP, carrinho, telas de acesso, conexão Java/Bedrock, teclado e cinco larguras de tela. Os testes usam dados simulados somente quando necessário e bloqueiam envios externos. Não fazem login, compra ou envio de formulário.
+- Login so com senha gera uma sessao `aal1`; depois do codigo ela vira `aal2` (claim no token).
+- Conta com 2FA ativo **nao escreve nada** (curtir, comentar, editar perfil, verificar jogador) em sessao `aal1`.
+- Administradores precisam de `aal2` sempre (`is_admin()`), entao o painel so abre apos o codigo.
+- A tela do codigo nao tem botao de fechar; "Cancelar e sair" encerra a sessao. Para desativar o 2FA e preciso digitar um codigo.
+- Se um admin perder o autenticador, remova o fator no painel do Supabase (Authentication > Users > o usuario > MFA).
 
-Para usar um Chrome já instalado: defina `PLAYWRIGHT_CHANNEL=chrome`. `PLAYWRIGHT_MODULE` permite apontar para uma instalação externa do Playwright.
+Testes: `tools/security/mfa-db-test.cjs` (banco) e `tools/security/mfa-ui-test.cjs` (tela). Veja o topo de cada arquivo.
 
-O processo de publicação existente permanece sem compilação: raiz do repositório e funções em `netlify/functions`, conforme `netlify.toml`.
+## Seguranca do repositorio
+
+- Nunca coloque chaves em `public/`: tudo ali e publico. A chave publica (`sb_publishable_...`) em
+  `public/js/config.js` e a unica permitida e e segura por desenho (acesso controlado por RLS).
+- Segredos (`SUPABASE_SERVICE_ROLE_KEY`, `PLAYER_BRIDGE_TOKEN`) existem so nas variaveis do Netlify. O `.gitignore`
+  bloqueia `.env`.
+- Se o repositorio no GitHub for publico, qualquer pessoa pode ler o codigo e o SQL. Isso e aceitavel porque
+  nao ha segredos, mas considere deixa-lo privado.
+
+## Configuracao
+
+1. **Supabase**: aplicar `supabase/migrations/*.sql` em ordem. Projeto atual: `Fr32Survival-V2`.
+2. **Netlify** (variaveis de ambiente, ver `.env.example`): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PLAYER_BRIDGE_TOKEN`.
+3. **Primeiro administrador**: crie a conta no site e, no SQL Editor do Supabase:
+   ```sql
+   insert into public.staff_roles (user_id, role)
+   select id, 'super_admin' from auth.users where email = 'SEU_EMAIL';
+   ```
+4. **Auth**: em Authentication > URL Configuration, defina a URL do site; em Providers, mantenha Email.
+
+## Seguranca
+
+- A `service_role` existe so nas variaveis do Netlify, nunca no repositorio.
+- Papeis de staff ficam em `staff_roles`, sem policy de escrita para usuarios comuns.
+- Acoes do painel sao registradas em `audit_log`.
+- A CSP em `_headers` nao permite scripts inline; todo conteudo vindo do banco e inserido com `textContent`.
+
+## Historico
+
+O codigo anterior esta na branch `backup/pre-v2`. O Discord rank monitor e os formularios da staff nao foram portados.

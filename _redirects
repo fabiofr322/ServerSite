@@ -1,9 +1,0 @@
-/api/ranks  /.netlify/functions/ranks  200
-/api/clans  /.netlify/functions/clans  200
-/api/player-search  /.netlify/functions/player-search  200
-/api/player-profile  /.netlify/functions/player-profile  200
-/api/player-verification/start  /.netlify/functions/player-verification-start  200
-/api/player-verification/confirm  /.netlify/functions/player-verification-confirm  200
-/api/player-sync  /.netlify/functions/player-sync  200
-/api/analytics-events  /.netlify/functions/analytics-events  200
-/api/analytics-summary  /.netlify/functions/analytics-summary  200

@@ -1,0 +1,3 @@
+/api/player-sync                 /.netlify/functions/player-sync            200
+/api/player-verification/start   /.netlify/functions/verification-start     200
+/api/player-verification/confirm /.netlify/functions/verification-confirm   200

@@ -1,0 +1,16 @@
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mc-heads.net https://minotar.net https://vjyiqxhlkypuuzgalbya.supabase.co https://dzfmtmlgbyxnqjdwutfp.supabase.co; connect-src 'self' https://vjyiqxhlkypuuzgalbya.supabase.co https://api.mcsrvstat.us; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+/js/*
+  Cache-Control: public, max-age=300
+/Images/*
+  Cache-Control: public, max-age=86400
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

@@ -1,7 +1,9 @@
 [build]
   command = "echo 'No build step'"
-  publish = "."
+  # Only this folder is published. Everything else in the repo (functions source, SQL, docs, tools,
+  # tests, original images) stays private and is never reachable from the site URL.
+  publish = "public"
   functions = "netlify/functions"
 
-[build.environment]
-  SECRETS_SCAN_ENABLED = "false"
+[functions]
+  node_bundler = "esbuild"

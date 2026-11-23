@@ -1,13 +1,10 @@
 {
   "name": "fr32survival-site",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Site oficial da comunidade FR32SURVIVAL",
+  "description": "Site oficial da comunidade FR32SURVIVAL (V2)",
   "scripts": {
     "start": "node tools/preview.cjs",
-    "test": "node tools/check.cjs"
-  },
-  "devDependencies": {
-    "playwright": "1.62.1"
+    "test": "node --test tests/*.test.js"
   }
 }
