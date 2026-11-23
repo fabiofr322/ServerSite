@@ -46,6 +46,8 @@ O 2FA (app autenticador, TOTP) e exigido **pelo banco**, nao so pela tela (`supa
 
 Testes: `tools/security/mfa-db-test.cjs` (banco) e `tools/security/mfa-ui-test.cjs` (tela). Veja o topo de cada arquivo.
 
+Teste do site publicado (arquivos privados, cabecalhos, API e banco): `node tools/security/site-check.cjs [url]`.
+
 ## Seguranca do repositorio
 
 - Nunca coloque chaves em `public/`: tudo ali e publico. A chave publica (`sb_publishable_...`) em
