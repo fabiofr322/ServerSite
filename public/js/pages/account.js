@@ -131,7 +131,7 @@ async function renderDashboard(root, session) {
     players.length
       ? h('div', { class: 'notice ok' }, icon('verified'), players.length > 1 ? ' Perfis verificados: ' : ' Perfil verificado: ',
           ...players.flatMap((p, i) => [i ? ', ' : '', h('a', { href: `#/jogador/${encodeURIComponent(p.username)}`, style: 'font-weight:700' }, p.username)]))
-      : h('div', { class: 'notice' }, 'Nenhum jogador vinculado. Use o formulário abaixo (comando ', h('b', {}, '/vincular'), ' no jogo), ou abra seu perfil em ', h('a', { href: '#/jogadores', style: 'color:var(--pink)' }, 'Jogadores'), ' e clique em "Este perfil é meu".'),
+      : h('div', { class: 'notice' }, 'Nenhum jogador vinculado. Use o formulário abaixo (comando ', h('b', {}, '/vincular'), ' no jogo).'),
     linkBox,
     security,
     h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },

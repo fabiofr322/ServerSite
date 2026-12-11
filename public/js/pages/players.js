@@ -146,33 +146,11 @@ async function renderProfile(root, name) {
 
 const hash = (s) => [...s].reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) >>> 0, 7);
 
+// Vinculo agora e feito pelo jogo: /vincular -> codigo -> #/conta (fluxo antigo "Este perfil e meu" removido).
 function renderVerifyBox(slot, player, session) {
-  if (!session) {
-    return mount(slot, h('p', { class: 'muted', style: 'margin:18px 0 0' },
-      'Este perfil é seu? ', h('a', { href: '#/conta', style: 'color:var(--pink)' }, 'Entre na sua conta'), ' para verificá-lo.'));
-  }
-  const out = h('div', {});
-  const button = h('button', { class: 'btn btn-primary btn-sm', type: 'button' }, icon('verified'), 'Este perfil é meu');
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try {
-      const response = await fetch('/api/player-verification/start', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ player_id: player.id })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Falha ao gerar código.');
-      const copy = h('button', { class: 'btn btn-sm', type: 'button' }, icon('copy'), 'Copiar');
-      copy.addEventListener('click', () => copyText(result.command, copy));
-      mount(out, notice(`Entre no servidor com ${result.username} e digite o comando abaixo em até ${Math.round(result.expires_in_seconds / 60)} minutos:`, 'ok'),
-        h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('code', {}, result.command), copy));
-    } catch (error) {
-      mount(out, notice(error.message, 'error'));
-      button.disabled = false;
-    }
-  });
-  mount(slot, h('div', { style: 'margin-top:18px' }, button, out));
+  mount(slot, h('p', { class: 'muted', style: 'margin:18px 0 0' },
+    'Este perfil é seu? Entre no servidor, digite ', h('b', {}, '/vincular'), ' e informe o código em ',
+    h('a', { href: '#/conta', style: 'color:var(--pink)' }, session ? 'Minha conta' : 'Entrar na sua conta'), '.'));
 }
 
 function renderOwnerTools(slot, player) {
