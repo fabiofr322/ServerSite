@@ -2,6 +2,7 @@ import { supabase, currentSession, isAdmin } from '../supabase.js';
 import { h, mount, notice, head } from '../ui.js';
 import { icon } from '../icons.js';
 import { mascot } from '../mascot.js';
+import { redeemCode, normalizeCode } from '../link.js';
 import { needsChallenge, verifiedFactor, verifyCode, startEnrollment, disable, translateMfa } from '../mfa.js';
 
 const ART = '/img/1600/Images/7_Temporada/vila_grega3_kell_fabio.webp';
@@ -111,27 +112,33 @@ const codeInput = () => h('input', { id: 'mfa-code', inputmode: 'numeric', autoc
 
 // -------------------------------------------------------------------- dashboard
 async function renderDashboard(root, session) {
-  const [{ data: profile }, { data: player }, admin, factor] = await Promise.all([
+  const [{ data: profile }, { data: linked }, admin, factor] = await Promise.all([
     supabase.from('profiles').select('minecraft_username').eq('id', session.user.id).maybeSingle(),
-    supabase.from('players').select('username, minecraft_uuid').eq('verified_user_id', session.user.id).maybeSingle(),
+    supabase.from('players').select('username, minecraft_uuid').eq('verified_user_id', session.user.id).order('verified_at', { ascending: true }),
     isAdmin(),
     verifiedFactor()
   ]);
+  const players = linked || [];
+  const player = players[0];
   const displayName = player?.username || profile?.minecraft_username || session.user.email.split('@')[0];
   const security = h('div', {});
+  const linkBox = h('div', {});
 
   shell(root, h('div', { style: 'padding:44px;display:flex;flex-direction:column;gap:16px;justify-content:center' },
     h('div', { style: 'display:flex;gap:16px;align-items:center' },
       h('img', { src: head(player?.minecraft_uuid || displayName, 64), alt: '', width: '64', height: '64', style: 'border-radius:14px;image-rendering:pixelated' }),
       h('div', {}, h('h2', { style: 'font-size:1.5rem;margin:0' }, displayName), h('span', { class: 'muted' }, session.user.email))),
-    player
-      ? h('div', { class: 'notice ok' }, icon('verified'), ' Perfil verificado: ', h('a', { href: `#/jogador/${encodeURIComponent(player.username)}`, style: 'font-weight:700' }, player.username))
-      : h('div', { class: 'notice' }, 'Nenhum jogador vinculado. Abra seu perfil em ', h('a', { href: '#/jogadores', style: 'color:var(--pink)' }, 'Jogadores'), ' e clique em "Este perfil é meu".'),
+    players.length
+      ? h('div', { class: 'notice ok' }, icon('verified'), players.length > 1 ? ' Perfis verificados: ' : ' Perfil verificado: ',
+          ...players.flatMap((p, i) => [i ? ', ' : '', h('a', { href: `#/jogador/${encodeURIComponent(p.username)}`, style: 'font-weight:700' }, p.username)]))
+      : h('div', { class: 'notice' }, 'Nenhum jogador vinculado. Use o formulário abaixo (comando ', h('b', {}, '/vincular'), ' no jogo), ou abra seu perfil em ', h('a', { href: '#/jogadores', style: 'color:var(--pink)' }, 'Jogadores'), ' e clique em "Este perfil é meu".'),
+    linkBox,
     security,
     h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
       admin ? h('a', { class: 'btn btn-primary', href: '/admin/' }, icon('shield'), 'Painel administrativo') : null,
       h('button', { class: 'btn btn-danger', type: 'button', onclick: async () => { await supabase.auth.signOut(); renderAccount(root); } }, 'Sair'))));
 
+  renderLink(linkBox, root);
   renderSecurity(security, root, factor);
 }
 
@@ -187,4 +194,27 @@ function renderSecurity(box, root, factor) {
     }
   });
   mount(box, h('div', { class: 'notice' }, icon('shield'), ' Proteja sua conta com verificação em duas etapas (2FA). ', enable), out);
+}
+
+// -------------------------------------------------------------------- vincular jogador (Java ou Bedrock) por codigo do jogo
+export function renderLink(box, root) {
+  const out = h('div', {});
+  const input = h('input', { id: 'link-code', class: 'mfa-code', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', required: true, placeholder: 'K7M2QX', 'aria-describedby': 'link-help' });
+  const submit = h('button', { class: 'btn btn-primary', type: 'submit' }, icon('verified'), 'Vincular jogador');
+  const form = h('form', { class: 'mfa-box' },
+    h('p', { id: 'link-help', class: 'muted', style: 'margin-top:0' },
+      'Entre no servidor (Java ou Bedrock), digite ', h('b', {}, '/vincular'), ' e informe aqui o código de 6 caracteres. Vale por 10 minutos e só pode ser usado uma vez. Você pode vincular mais de um jogador (ex.: Java e Bedrock).'),
+    h('label', { for: 'link-code' }, 'Código do jogo'), input, submit);
+  input.addEventListener('input', () => { const p = input.selectionStart; input.value = normalizeCode(input.value).slice(0, 6); input.setSelectionRange(p, p); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    const result = await redeemCode(supabase, input.value);
+    submit.disabled = false;
+    if (result.kind === 'ok') return renderAccount(root);
+    input.value = '';
+    input.focus();
+    mount(out, notice(result.message, 'error'));
+  });
+  mount(box, h('div', { class: 'notice' }, icon('verified'), ' Vincule seu jogador ao site para comprar tags e aparecer no seu perfil.'), form, out);
 }
