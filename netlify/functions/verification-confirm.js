@@ -6,6 +6,7 @@ const v = require('../lib/validate');
 const MAX_ATTEMPTS = 5;
 
 // POST /api/player-verification/confirm  (plugin -> site, when the player runs /verificar <code>)
+// OBSOLETO: o fluxo oficial agora e /vincular no jogo + RPC redeem_link_code (ver docs/PLUGIN_API.md). Mantido por compatibilidade.
 exports.handler = async function handler(event) {
     if (event.httpMethod !== 'POST') return json(405, { error: 'Metodo nao permitido.' });
 
@@ -40,6 +41,10 @@ exports.handler = async function handler(event) {
                 db.patch('player_verifications', { id: `eq.${row.id}` }, { attempts: Math.min(row.attempts + 1, 10) }, 'return=minimal')));
             return json(400, { error: 'Codigo incorreto ou bloqueado.' });
         }
+
+        // Cada jogador (UUID) pertence a uma so conta; varios jogadores por conta sao permitidos.
+        const taken = v.claimError(player, match.user_id);
+        if (taken) return json(409, { error: taken });
 
         // Claim atomically: only one request can flip used_at from null.
         const claimed = await db.patch('player_verifications',

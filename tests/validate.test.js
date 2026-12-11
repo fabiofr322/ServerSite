@@ -37,3 +37,10 @@ test('safeEqual compares secrets without throwing on length mismatch', () => {
     assert.equal(safeEqual('abc', 'abc'), true);
     assert.equal(safeEqual('abc', 'abcd'), false);
 });
+
+test('claimError: varios jogadores por conta, cada jogador em uma so conta', () => {
+    assert.equal(v.claimError({ verified_user_id: null }, 'u1'), null);
+    assert.equal(v.claimError({ verified_user_id: 'u1' }, 'u1'), null, 'mesma conta pode reconfirmar');
+    assert.match(v.claimError({ verified_user_id: 'u2' }, 'u1'), /outra conta/);
+    assert.equal(v.claimError(null, 'u1'), null);
+});

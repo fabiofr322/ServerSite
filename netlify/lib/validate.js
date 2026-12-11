@@ -31,4 +31,13 @@ function isoOrNull(value) {
     return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-module.exports = { USERNAME_RE, UUID_RE, normalizeUuid, int, num, text, isoOrNull };
+// Uma conta do site pode ter varios jogadores (Java + Bedrock), mas cada jogador (UUID) pertence a uma so conta.
+// @returns mensagem de erro (pt-BR) ou null se `userId` pode reivindicar `player`.
+function claimError(player, userId) {
+    if (player && player.verified_user_id && player.verified_user_id !== userId) {
+        return 'Este perfil ja foi verificado por outra conta.';
+    }
+    return null;
+}
+
+module.exports = { claimError, USERNAME_RE, UUID_RE, normalizeUuid, int, num, text, isoOrNull };

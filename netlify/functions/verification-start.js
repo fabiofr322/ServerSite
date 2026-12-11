@@ -1,12 +1,13 @@
 const crypto = require('crypto');
 const { json, parseBody } = require('../lib/http');
 const db = require('../lib/supabase');
-const { UUID_RE } = require('../lib/validate');
+const { UUID_RE, claimError } = require('../lib/validate');
 
 const CODE_TTL_MINUTES = 10;
 const COOLDOWN_SECONDS = 60;
 
 // POST /api/player-verification/start  (logged-in site user -> code to type in-game)
+// OBSOLETO: o fluxo oficial agora e /vincular no jogo + RPC redeem_link_code (ver docs/PLUGIN_API.md). Mantido por compatibilidade.
 exports.handler = async function handler(event) {
     if (event.httpMethod !== 'POST') return json(405, { error: 'Metodo nao permitido.' });
 
@@ -28,14 +29,9 @@ exports.handler = async function handler(event) {
 
         const player = await db.selectOne('players', { select: 'id,username,verified_user_id', id: `eq.${playerId}` });
         if (!player) return json(404, { error: 'Jogador nao encontrado.' });
-        if (player.verified_user_id && player.verified_user_id !== user.id) {
-            return json(409, { error: 'Este perfil ja foi verificado por outra conta.' });
-        }
-
-        const already = await db.selectOne('players', { select: 'id', verified_user_id: `eq.${user.id}` });
-        if (already && already.id !== player.id) {
-            return json(409, { error: 'Sua conta ja esta vinculada a outro jogador.' });
-        }
+        // Varios jogadores por conta sao permitidos (Java + Bedrock); cada jogador so pode ter uma conta.
+        const claim = claimError(player, user.id);
+        if (claim) return json(409, { error: claim });
 
         const last = await db.selectOne('player_verifications', {
             select: 'created_at', user_id: `eq.${user.id}`, order: 'created_at.desc'
