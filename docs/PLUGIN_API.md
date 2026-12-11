@@ -36,7 +36,20 @@ Enviar quando o jogador entra, sai e periodicamente (sugestao: a cada 5 minutos 
 - Resposta `200`: `{ "ok": true, "player_id": "..." }`. Erros: `400` payload invalido, `401` token invalido.
 - Se um nome passar a outro UUID, o registro antigo e renomeado automaticamente.
 
-## POST /api/player-verification/confirm
+## Vinculo de conta (fluxo oficial): `/vincular`
+
+O jogador (Java ou Bedrock) digita `/vincular` no jogo (plugin FrGerenciamento). O plugin gera um codigo de 6 caracteres e o envia
+a Edge Function `plugin-link` do Supabase (`POST .../functions/v1/plugin-link/links`, `Authorization: Bearer <PLUGIN_LINK_SECRET>`,
+corpo `{code, uuid, nick, platform, expiresInSeconds}`; resposta `204`). O jogador digita o codigo em `#/conta` (logado) e o site chama a
+RPC `redeem_link_code` (5 tentativas erradas / 10 min). Uma conta pode vincular varios jogadores; cada UUID pertence a uma so conta.
+Nao usa `X-Bridge-Token` nem passa pelo `player-sync`.
+
+## POST /api/player-verification/confirm (OBSOLETO)
+
+> **Obsoleto**: substituido por `/vincular` (acima) e pela tela de `#/conta`. O endpoint e `/api/player-verification/start` continuam
+> respondendo (compatibilidade) mas o site nao oferece mais o botao "Este perfil e meu" e nenhum plugin envia `/verificar`.
+> Eles agora tambem permitem varios jogadores por conta e recusam jogador ja vinculado a outra conta (409).
+
 
 Chamar quando o jogador executa `/verificar <codigo>` no jogo. O codigo e gerado no site (conta logada) e vale 10 minutos.
 
